@@ -1,0 +1,57 @@
+﻿<div class="toast-container position-fixed bottom-0 end-0 p-3 app-toast-container">
+    <div id="appToast" class="toast fade app-toast" role="alert" aria-live="assertive" aria-atomic="true"
+         data-toast-message="@TempData["ToastMessage"]" data-toast-type="@TempData["ToastType"]">
+        <div class="app-toast-row">
+            <span class="app-toast-icon" id="appToastIcon" aria-hidden="true"></span>
+            <div class="app-toast-content">
+                <div class="app-toast-title" id="appToastTitle"></div>
+                <div class="app-toast-text" id="appToastText"></div>
+            </div>
+            <button type="button" class="app-toast-close" data-bs-dismiss="toast" aria-label="Kapat">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="app-toast-progress">
+            <span id="appToastProgressBar"></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.showToast = function (message, type = 'info', duration = 3000) {
+        const toastEl = document.getElementById('appToast');
+        if (!toastEl || !message || !window.bootstrap?.Toast) return;
+
+        const config = {
+            success: { icon: 'bi-check-circle-fill', title: 'İşlem Başarılı' },
+            error: { icon: 'bi-x-circle-fill', title: 'Hata Oluştu' },
+            warning: { icon: 'bi-exclamation-triangle-fill', title: 'Uyarı' },
+            info: { icon: 'bi-info-circle-fill', title: 'Bilgi' }
+        };
+
+        const current = config[type] || config.info;
+
+        toastEl.classList.remove('app-toast-success', 'app-toast-error', 'app-toast-warning', 'app-toast-info');
+        toastEl.classList.add('app-toast-' + (config[type] ? type : 'info'));
+
+        document.getElementById('appToastTitle').textContent = current.title;
+        document.getElementById('appToastText').textContent = message;
+        document.getElementById('appToastIcon').innerHTML = `<i class="bi ${current.icon}"></i>`;
+
+        // Animasyonu her tetiklemede sıfırla
+        const progressBar = document.getElementById('appToastProgressBar');
+        progressBar.style.animation = 'none';
+        progressBar.offsetHeight;
+        progressBar.style.animation = `appToastShrink ${duration}ms linear forwards`;
+
+        bootstrap.Toast.getOrCreateInstance(toastEl, { delay: duration }).show();
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const toastEl = document.getElementById('appToast');
+        const message = toastEl?.dataset.toastMessage;
+        if (message) {
+            window.showToast(message, toastEl.dataset.toastType || 'info');
+        }
+    });
+</script>
