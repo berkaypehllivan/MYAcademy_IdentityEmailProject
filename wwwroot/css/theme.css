@@ -1,0 +1,288 @@
+﻿/* =========================================================
+   1. TEMA DEĞİŞKENLERİ
+   ========================================================= */
+:root {
+  /* Yüzeyler */
+  --app-bg: #f8fafa;
+  --surface: #ffffff;
+  --surface-soft: #f8fafa;
+  --sidebar-bg: #263238;
+  --sidebar-bg-2: #1e282d;
+  /* Çizgiler */
+  --border: #e2e8e8;
+  --border-soft: #edf1f1;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  /* Metin */
+  --text: #1f2937;
+  --text-2: #374151;
+  --text-muted: #64748b;
+  --on-sidebar: rgba(255, 255, 255, 0.82);
+  --on-sidebar-muted: rgba(255, 255, 255, 0.5);
+  --on-sidebar-faint: rgba(255, 255, 255, 0.09);
+  /* Teal — birincil marka rengi */
+  --primary: #0d9488;
+  --primary-strong: #0f766e;
+  --primary-rgb: 13, 148, 136;
+  --primary-soft: #ccfbf1;
+  --primary-tint: #f0fdfa;
+  /* Etiket renkleri */
+  --label-work-bg: #ccfbf1;
+  --label-work-text: #0f766e;
+  --label-personal-bg: #ffedd5;
+  --label-personal-text: #c2410c;
+  --label-important-bg: #fee2e2;
+  --label-important-text: #b91c1c;
+  --label-invoice-bg: #fef3c7;
+  --label-invoice-text: #92400e;
+  --label-support-bg: #dbeafe;
+  --label-support-text: #1d4ed8;
+  /* Hata sayfaları */
+  --error-code-color: #9fd4cc;
+  /* Ölçüler */
+  --sidebar-width: 264px;
+  --navbar-height: 64px;
+  --radius: 8px;
+  --radius-sm: 6px;
+}
+
+/* =========================================================
+   2. GENEL TEMEL KURALLAR
+   ========================================================= */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.form-check-input {
+  border-color: #cbd5e1;
+  cursor: pointer;
+}
+
+.form-check-input:checked,
+.form-check-input:indeterminate {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+
+.form-check-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.15);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 17px;
+  position: relative;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.12s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn:hover {
+  background: var(--border-soft);
+  color: var(--text);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.icon-btn.is-active {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.icon-btn i {
+  display: inline-block;
+  transition: transform 0.25s ease;
+}
+
+/* =========================================================
+   TOAST BİLDİRİMLERİ (_Toast.cshtml)
+   ========================================================= */
+.app-toast-container {
+  z-index: 1080;
+}
+
+.app-toast {
+  display: block !important;
+  width: 350px;
+  max-width: calc(100vw - 24px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  box-shadow:
+    0 10px 28px rgba(38, 50, 56, 0.12),
+    0 2px 6px rgba(38, 50, 56, 0.05);
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0.3s linear;
+}
+
+.app-toast.show {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.app-toast-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px 13px 14px;
+}
+
+.app-toast-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.app-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-toast-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.app-toast-text {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+  word-break: break-word;
+}
+
+.app-toast-close {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.app-toast-close:hover {
+  background: var(--border-soft);
+  color: var(--text);
+}
+
+.app-toast-progress {
+  height: 3px;
+  background: var(--border-soft);
+}
+
+.app-toast-progress span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  animation: appToastShrink linear forwards;
+}
+
+.app-toast:hover .app-toast-progress span {
+  animation-play-state: paused;
+}
+
+@keyframes appToastShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Bildirim Tipleri (Soft Rozet + Vurgu Çizgisi) */
+.app-toast.app-toast-success .app-toast-icon {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.app-toast.app-toast-success .app-toast-progress span {
+  background: var(--primary);
+}
+
+.app-toast.app-toast-error .app-toast-icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.app-toast.app-toast-error .app-toast-progress span {
+  background: #dc2626;
+}
+
+.app-toast.app-toast-warning .app-toast-icon {
+  background: #fef3c7;
+  color: #92400e;
+}
+.app-toast.app-toast-warning .app-toast-progress span {
+  background: #d97706;
+}
+
+.app-toast.app-toast-info .app-toast-icon {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.app-toast.app-toast-info .app-toast-progress span {
+  background: #2563eb;
+}

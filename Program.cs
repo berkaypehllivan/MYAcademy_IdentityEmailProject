@@ -20,7 +20,7 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.Configure<IdentityOptions>(options =>
 {
     options.Lockout.MaxFailedAccessAttempts = 5;
-    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromSeconds(5);
     options.Lockout.AllowedForNewUsers = true;
 
     options.SignIn.RequireConfirmedEmail = true;
@@ -39,14 +39,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IMessageService, MessageService>();
 
 var app = builder.Build();
 
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/ErrorPages/Page500");
-    app.UseHsts();
-}
+app.UseExceptionHandler("/ErrorPages/Page500");
+
 
 app.UseHttpsRedirection();
 
@@ -62,7 +60,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Login}/{action=SignIn}")
     .WithStaticAssets();
 
 app.Run();

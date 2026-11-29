@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MYAcademy_IdentityEmailProject.Entities;
+using MYAcademy_IdentityEmailProject.Extensions;
 using MYAcademy_IdentityEmailProject.Models;
 using MYAcademy_IdentityEmailProject.Services;
 using System.Security.Cryptography;
@@ -140,7 +141,7 @@ public class RegisterController : Controller
             var elapsed = (DateTime.Now - appUser.LastCodeSentDate.Value).TotalSeconds;
             if (elapsed < ResendCooldown)
             {
-                TempData["Error"] = $"Yeni kod isteyebilmek için {Math.Ceiling(ResendCooldown - elapsed)} saniye bekleyin.";
+                this.SetToastMessage($"Yeni kod isteyebilmek için {Math.Ceiling(ResendCooldown - elapsed)} saniye bekleyin.", ToastType.Error);
                 return RedirectToAction("VerifyCode", new { email });
             }
         }
@@ -157,8 +158,7 @@ public class RegisterController : Controller
             "Doğrulama Kodu",
             $"Doğrulama kodunuz: {newCode}");
 
-        TempData["Info"] = "Yeni doğrulama kodunuz e-posta adresinize gönderilmiştir.";
-
+        this.SetToastMessage("Yeni doğrulama kodu e-posta adresinize gönderildi.", ToastType.Success);
         return RedirectToAction("VerifyCode", new { email });
 
     }
