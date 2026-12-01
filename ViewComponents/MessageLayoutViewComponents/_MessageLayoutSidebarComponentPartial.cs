@@ -28,28 +28,32 @@ public class _MessageLayoutSidebarComponentPartial : ViewComponent
         var model = new SidebarViewModel
         {
             UnreadInboxCount = await _context.Messages
-                .CountAsync(x => x.ReceiverEmail == userEmail && !x.IsRead && !x.IsDeleted),
+            .CountAsync(x => x.ReceiverEmail == userEmail && !x.IsDraft && !x.DeletedByReceiver && !x.IsRead),
 
             DraftCount = await _context.Messages
-                .CountAsync(x => x.SenderEmail == userEmail && x.IsDraft && !x.IsDeleted),
+            .CountAsync(x => x.SenderEmail == userEmail && x.IsDraft && !x.DeletedBySender),
 
             StarredCount = await _context.Messages
-                .CountAsync(x => (x.ReceiverEmail == userEmail || x.SenderEmail == userEmail) && x.IsStarred && !x.IsDeleted),
+            .CountAsync(x => x.IsStarred && !x.IsDraft &&
+            ((x.ReceiverEmail == userEmail && !x.DeletedByReceiver) ||
+            (x.SenderEmail == userEmail && !x.DeletedBySender))),
 
             TrashCount = await _context.Messages
-                .CountAsync(x => (x.ReceiverEmail == userEmail || x.SenderEmail == userEmail) && x.IsDeleted),
+            .CountAsync(x =>
+            (x.SenderEmail == userEmail && x.DeletedBySender && !x.PurgedBySender) ||
+            (!x.IsDraft && x.ReceiverEmail == userEmail && x.DeletedByReceiver && !x.PurgedByReceiver)),
 
             Categories = await _context.Categories
-                .Select(c => new CategoryItemViewModel
-                {
-                    CategoryId = c.CategoryId,
-                    CategoryName = c.CategoryName,
-                    MessageCount = _context.Messages.Count(m =>
-                        m.CategoryId == c.CategoryId &&
-                        !m.IsDeleted &&
-                        (m.ReceiverEmail == userEmail || m.SenderEmail == userEmail))
-                })
-                .ToListAsync()
+            .Select(c => new CategoryItemViewModel
+            {
+                CategoryId = c.CategoryId,
+                CategoryName = c.CategoryName,
+                MessageCount = _context.Messages.Count(m =>
+                m.CategoryId == c.CategoryId &&
+                m.ReceiverEmail == userEmail &&
+                !m.DeletedByReceiver)
+            })
+            .ToListAsync()
         };
 
         return View(model);

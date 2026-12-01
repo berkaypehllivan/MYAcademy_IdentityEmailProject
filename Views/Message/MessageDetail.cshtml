@@ -5,61 +5,87 @@
     Layout = "~/Views/MessageLayout/Index.cshtml";
     var isFromSendbox = Model.Box == "Sendbox";
     var trCulture = new System.Globalization.CultureInfo("tr-TR");
-
     var senderName = Model.SenderFullName ?? "";
     var parts = senderName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
     var initials = parts.Length >= 2
         ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant()
         : (parts.Length == 1 ? parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpperInvariant() : "?");
+    var isFromTrash = Model.Box == "Trash";
 }
 
 <main class="inbox-container" data-message-id="@Model.MessageId">
 
     <!-- Üst Geri Dönüş ve Aksiyon Çubuğu -->
     <div class="message-detail-topbar">
-        <a asp-action="@(isFromSendbox ? "Sendbox" : "Inbox")" class="message-back-btn">
+        <a asp-action="@(isFromTrash ? "Trashbox" : (isFromSendbox ? "Sendbox" : "Inbox"))" class="message-back-btn">
             <i class="bi bi-arrow-left"></i>
-            @(isFromSendbox ? "Gönderilenlere Dön" : "Gelen Kutusuna Dön")
+            @(isFromTrash ? "Çöp Kutusuna Dön" : (isFromSendbox ? "Gönderilenlere Dön" : "Gelen Kutusuna Dön"))
         </a>
 
-        <div class="message-toolbar">
-            @if (!isFromSendbox)
-            {
-                <button type="button" class="btn-toolbar-action is-primary" id="replyToggleBtn">
-                    <i class="bi bi-reply"></i>
-                    Yanıtla
+        @if (isFromTrash)
+        {
+            <div class="message-toolbar ms-auto">
+                <form asp-action="RestoreMessages" method="post" class="d-inline">
+                    <input type="hidden" name="ids" value="@Model.MessageId" />
+                    <button type="submit" class="btn-toolbar-action is-primary">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        Geri Yükle
+                    </button>
+                </form>
+                <form asp-action="PermanentlyDelete" method="post" class="d-inline" id="permanentDeleteForm">
+                    <input type="hidden" name="ids" value="@Model.MessageId" />
+                    <button type="button" class="btn-toolbar-action" id="permanentDeleteBtn">
+                        <i class="bi bi-trash3"></i>
+                        Kalıcı Olarak Sil
+                    </button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="message-toolbar">
+                @if (!isFromSendbox)
+                {
+                    <button type="button" class="btn-toolbar-action is-primary" id="replyToggleBtn">
+                        <i class="bi bi-reply"></i>
+                        Yanıtla
+                    </button>
+                }
+
+                <button type="button" class="btn-toolbar-action" data-bs-toggle="modal" data-bs-target="#forwardModal">
+                    <i class="bi bi-forward"></i>
+                    İlet
                 </button>
-            }
 
-            <button type="button" class="btn-toolbar-action" data-bs-toggle="modal" data-bs-target="#forwardModal">
-                <i class="bi bi-forward"></i>
-                İlet
-            </button>
-
-            @if (!isFromSendbox)
-            {
-                @if (Model.IsRead)
+                @if (!isFromSendbox)
                 {
-                    <form asp-action="MarkUnRead" asp-route-id="@Model.MessageId" method="post" class="d-inline">
-                        <button type="submit" class="btn-toolbar-action">
-                            <i class="bi bi-envelope"></i>
-                            Okunmadı İşaretle
-                        </button>
-                    </form>
+                    @if (Model.IsRead)
+                    {
+                        <form asp-action="MarkUnRead" asp-route-id="@Model.MessageId" method="post" class="d-inline">
+                            <button type="submit" class="btn-toolbar-action">
+                                <i class="bi bi-envelope"></i>
+                                Okunmadı İşaretle
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="MarkRead" asp-route-id="@Model.MessageId" method="post" class="d-inline">
+                            <button type="submit" class="btn-toolbar-action">
+                                <i class="bi bi-envelope-open"></i>
+                                Okundu İşaretle
+                            </button>
+                        </form>
+                    }
                 }
-                else
-                {
-                    <form asp-action="MarkRead" asp-route-id="@Model.MessageId" method="post" class="d-inline">
-                        <button type="submit" class="btn-toolbar-action">
-                            <i class="bi bi-envelope-open"></i>
-                            Okundu İşaretle
-                        </button>
-                    </form>
-                }
-            }
-        </div>
+                <button type="button" class="btn-toolbar-action" id="deleteBtn" data-bs-toggle="tooltip"
+                        data-bs-title="Çöp Kutusuna Taşı" aria-label="Çöp Kutusuna Taşı">
+                    <i class="bi bi-trash3"></i>
+                    Çöp Kutusuna Taşı
+                </button>
+            </div>
+        }
     </div>
-
     <!-- Ana Mesaj Kartı -->
     <section class="inbox-panel">
 
@@ -67,11 +93,11 @@
         <div class="message-card-header">
             <div class="message-subject-row">
                 <h1 class="message-subject">@Model.Subject</h1>
-                @if (!string.IsNullOrEmpty(Model.CategoryName))
+                @if (isFromTrash && !string.IsNullOrEmpty(Model.OriginalCategory))
                 {
                     <span class="label-chip">
-                        <i class="bi bi-tag"></i>
-                        @Model.CategoryName
+                        <i class="bi bi-trash3"></i>
+                        @Model.OriginalCategory
                     </span>
                 }
             </div>
@@ -87,7 +113,7 @@
                             </span>
                         </div>
                         <div class="message-recipients">
-                            Kime: <strong>@Model.ReceiverEmail</strong>
+                            Kime: <strong>@(string.IsNullOrWhiteSpace(Model.ReceiverEmail) ? "Alıcı yok"                            :Model.ReceiverEmail)</strong>
                         </div>
                     </div>
 
@@ -183,6 +209,11 @@
         </div>
     </div>
 
+    <form asp-action="@(isFromSendbox ? "DeleteSentMessages" : "DeleteInboxMessages")" method="post" id="deleteMessageForm"
+          style="display:none;">
+        <input type="hidden" name="ids" value="@Model.MessageId" />
+    </form>
+    
     <script>
         (function () {
             const replyComposer = document.getElementById('replyComposer');
@@ -191,6 +222,18 @@
             const replyToggleBtn = document.getElementById('replyToggleBtn');
             const replyBottomBtn = document.getElementById('replyBottomBtn');
             const replyCancelBtn = document.getElementById('replyCancelBtn');
+            const deleteBtn = document.getElementById('deleteBtn');
+            const deleteMessageForm = document.getElementById('deleteMessageForm');
+            const permanentDeleteBtn = document.getElementById('permanentDeleteBtn');
+            const permanentDeleteForm = document.getElementById('permanentDeleteForm');
+
+            permanentDeleteBtn?.addEventListener('click', function () {
+                window.confirmAndSubmit(permanentDeleteForm, {
+                    title: 'Kalıcı olarak sil',
+                    text: 'Bu öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+                    confirmLabel: 'Kalıcı Olarak Sil'
+                });
+            });
 
             function openReplyComposer() {
                 replyComposer.classList.add('show');
@@ -203,6 +246,14 @@
                 replyComposer.classList.remove('show');
                 quickFooter.classList.remove('is-hidden');
             }
+
+            deleteBtn?.addEventListener('click', function () {
+                window.confirmAndSubmit(deleteMessageForm, {
+                    title: 'Mesajı sil',
+                    text: 'Bu mesaj çöp kutusuna taşınacak.',
+                    confirmLabel: 'Çöp Kutusuna Taşı'
+                });
+            });
 
             replyToggleBtn?.addEventListener('click', () => {
                 replyComposer.classList.contains('show') ? closeReplyComposer() : openReplyComposer();

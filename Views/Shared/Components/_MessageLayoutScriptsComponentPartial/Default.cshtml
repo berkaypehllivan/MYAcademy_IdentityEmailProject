@@ -141,7 +141,9 @@
                 if (activeFilter === 'attachment') matchesFilter = mail.dataset.attachment === 'true';
                 if (activeFilter === 'has-recipient') matchesFilter = mail.dataset.hasRecipient === 'true';
                 if (activeFilter === 'no-recipient') matchesFilter = mail.dataset.hasRecipient === 'false';
-
+                if (activeFilter === 'inbox') matchesFilter = mail.dataset.source === 'inbox';
+                if (activeFilter === 'sendbox') matchesFilter = mail.dataset.source === 'sendbox';
+                if (activeFilter === 'draftbox') matchesFilter = mail.dataset.source === 'draftbox';
                 let matchesSearch = true;
                 if (term) {
                     const text = (
@@ -228,6 +230,8 @@
             applyFilters();
         }
 
+
+
         document.getElementById('markReadBtn')?.addEventListener('click', () => setReadState(true));
         document.getElementById('markUnreadBtn')?.addEventListener('click', () => setReadState(false));
 
@@ -251,6 +255,24 @@
             }
 
             deleteModal?.show();
+        });
+
+        document.getElementById('restoreBtn')?.addEventListener('click', function () {
+            const selected = getSelectedMails();
+            if (selected.length === 0) return;
+
+            const restoreCountEl = document.getElementById('restoreCount');
+            if (restoreCountEl) restoreCountEl.textContent = selected.length;
+
+            const bulkInputs = document.getElementById('bulkRestoreInputs');
+            if (bulkInputs) {
+                bulkInputs.innerHTML = selected
+                    .map(m => `<input type="hidden" name="ids" value="${m.dataset.id || m.querySelector('.mail-check')?.value}" />`)
+                    .join('');
+            }
+
+            const restoreModalEl = document.getElementById('restoreModal');
+            if (restoreModalEl) bootstrap.Modal.getOrCreateInstance(restoreModalEl).show();
         });
 
         document.getElementById('confirmDeleteBtn')?.addEventListener('click', function () {

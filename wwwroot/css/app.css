@@ -1033,6 +1033,13 @@ body.sidebar-collapsed .app-main {
       "check avatar body   meta";
   }
 
+  .mail-item.is-trash {
+    grid-template-columns: 18px 34px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check avatar sender meta"
+      "check avatar body   meta";
+  }
+
   .navbar-search {
     display: none;
   }
@@ -1861,4 +1868,56 @@ body.sidebar-collapsed .app-main {
   grid-template-columns: 18px 34px minmax(120px, 190px) minmax(0, 1fr) auto;
   grid-template-areas: "check avatar sender body meta";
   cursor: pointer;
+}
+
+/* =========================================================
+   ÇÖP KUTUSU (Trashbox.cshtml)
+   ========================================================= */
+.mail-item.is-trash {
+  grid-template-columns: 18px 34px minmax(120px, 190px) minmax(0, 1fr) auto;
+  grid-template-areas: "check avatar sender body meta";
+}
+
+.trash-source-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.trash-source-tag.source-inbox {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+.trash-source-tag.source-sendbox {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.trash-source-tag.source-draftbox {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.trash-notice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-soft);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.trash-notice-bar i {
+  color: #d97706;
+  margin-right: 6px;
 }

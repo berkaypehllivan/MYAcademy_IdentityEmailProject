@@ -13,4 +13,5 @@ public class MessageDetailViewModel
     public string? CategoryName { get; set; }
     public bool IsRead { get; set; }
     public string Box { get; set; }
+    public string OriginalCategory { get; set; }
 }
