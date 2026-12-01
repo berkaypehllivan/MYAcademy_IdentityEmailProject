@@ -1,0 +1,45 @@
+﻿@{
+    ViewData["Title"] = "Sunucu Hatası";
+}
+
+<div class="error-code" aria-hidden="true">
+    <span>5</span>
+    <span class="error-code-icon"><i class="bi bi-exclamation-triangle"></i></span>
+    <span>0</span>
+</div>
+
+<span class="error-label">Hata 500</span>
+<h1 class="error-title">Beklenmedik bir hata oluştu</h1>
+<p class="error-text">
+    Sunucumuzda teknik bir sorun oluştu. Ekibimiz otomatik olarak bilgilendirildi,
+    lütfen birkaç dakika sonra tekrar deneyin.
+</p>
+
+<div class="error-actions">
+    <button type="button" class="btn-primary-app" id="reloadButton">
+        <i class="bi bi-arrow-clockwise"></i>
+        Sayfayı Yenile
+    </button>
+    <a asp-controller="Message" asp-action="Inbox" class="btn-outline-app">
+        <i class="bi bi-inbox"></i>
+        Gelen Kutusuna Dön
+    </a>
+</div>
+
+<button type="button" class="back-link" id="backButton">
+    <i class="bi bi-arrow-left"></i>
+    Önceki sayfaya dön
+</button>
+
+<!-- Varsa istek/izleme kimliğini burada gösterebilirsiniz, örn: @Model?.RequestId -->
+<p class="error-ref">Sorunu bildirirken bu kodu paylaşmanız çözümü hızlandırır: <code>#REQ-000000</code></p>
+
+<nav class="helpful-links" aria-labelledby="helpfulTitle">
+    <h2 class="helpful-title" id="helpfulTitle">Şunlar işinize yarayabilir</h2>
+    <ul class="helpful-list">
+        <li><a href="#"><i class="bi bi-question-circle"></i>Yardım</a></li>
+        <li><a href="#"><i class="bi bi-life-preserver"></i>Destek Talebi</a></li>
+        <li><a href="#"><i class="bi bi-activity"></i>Durum Sayfası</a></li>
+        <li><a asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid"></i>Dashboard'a Git</a></li>
+    </ul>
+</nav>

@@ -1,0 +1,37 @@
+﻿@{
+    ViewData["Title"] = "Giriş Gerekli";
+}
+
+<div class="error-code" aria-hidden="true">
+    <span>4</span>
+    <span class="error-code-icon"><i class="bi bi-shield-lock"></i></span>
+    <span>1</span>
+</div>
+
+<span class="error-label">Hata 401</span>
+<h1 class="error-title">Giriş yapmanız gerekiyor</h1>
+<p class="error-text">
+    Bu sayfayı görüntülemek için kurumsal hesabınızla giriş yapmalısınız.
+    Oturumunuzun süresi dolmuş olabilir.
+</p>
+
+<div class="error-actions">
+    <a asp-controller="Login" asp-action="SignIn" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn-primary-app">
+        <i class="bi bi-box-arrow-in-right"></i>
+        Giriş Yap
+    </a>
+    <a href="#" class="btn-outline-app">
+        <i class="bi bi-question-circle"></i>
+        Yardım Al
+    </a>
+</div>
+
+<nav class="helpful-links" aria-labelledby="helpfulTitle">
+    <h2 class="helpful-title" id="helpfulTitle">Şunlar işinize yarayabilir</h2>
+    <ul class="helpful-list">
+        <li><a asp-controller="Login" asp-action="SignIn"><i class="bi bi-box-arrow-in-right"></i>Giriş Yap</a></li>
+        <li><a asp-controller="Register" asp-action="SignUp"><i class="bi bi-person-plus"></i>Kayıt Ol</a></li>
+        <li><a asp-controller="Login" asp-action="ForgotPassword"><i class="bi bi-key"></i>Şifremi Unuttum</a></li>
+        <li><a href="#"><i class="bi bi-question-circle"></i>Yardım</a></li>
+    </ul>
+</nav>

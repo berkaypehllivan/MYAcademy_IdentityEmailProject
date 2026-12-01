@@ -1,0 +1,43 @@
+﻿@{
+    ViewData["Title"] = "Erişim Reddedildi";
+}
+
+<div class="error-code" aria-hidden="true">
+    <span>4</span>
+    <span class="error-code-icon"><i class="bi bi-shield-x"></i></span>
+    <span>3</span>
+</div>
+
+<span class="error-label">Hata 403</span>
+<h1 class="error-title">Bu bölüme erişim yetkiniz yok</h1>
+<p class="error-text">
+    Bu sayfa veya işlem, hesabınızın yetki seviyesini aşıyor.
+    Erişim talebiniz için sistem yöneticinizle iletişime geçebilirsiniz.
+</p>
+
+<div class="error-actions">
+    <a asp-controller="Message" asp-action="Inbox" class="btn-primary-app">
+        <i class="bi bi-inbox"></i>
+        Gelen Kutusuna Dön
+    </a>
+    <a asp-controller="Dashboard" asp-action="Index" class="btn-outline-app">
+        <i class="bi bi-grid"></i>
+        Dashboard'a Git
+    </a>
+</div>
+
+<button type="button" class="back-link" id="backButton">
+    <i class="bi bi-arrow-left"></i>
+    Önceki sayfaya dön
+</button>
+
+<nav class="helpful-links" aria-labelledby="helpfulTitle">
+    <h2 class="helpful-title" id="helpfulTitle">Şunlar işinize yarayabilir</h2>
+    <ul class="helpful-list">
+        <li><a asp-controller="Message" asp-action="CreateMessage"><i class="bi bi-pencil-square"></i>Yeni Mesaj</a>
+        </li>
+        <li><a asp-controller="Message" asp-action="Sendbox"><i class="bi bi-send"></i>Gönderilenler</a></li>
+        <li><a href="#"><i class="bi bi-person"></i>Profilim</a></li>
+        <li><a href="#"><i class="bi bi-question-circle"></i>Yardım</a></li>
+    </ul>
+</nav>

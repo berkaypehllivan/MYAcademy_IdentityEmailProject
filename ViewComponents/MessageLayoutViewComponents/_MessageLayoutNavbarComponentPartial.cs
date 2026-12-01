@@ -1,11 +1,29 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using MYAcademy_IdentityEmailProject.Entities;
+using MYAcademy_IdentityEmailProject.Models;
 
 namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewComponents;
 
 public class _MessageLayoutNavbarComponentPartial : ViewComponent
 {
-    public IViewComponentResult Invoke()
+    private readonly UserManager<AppUser> _userManager;
+
+    public _MessageLayoutNavbarComponentPartial(UserManager<AppUser> userManager)
     {
-        return View();
+        _userManager = userManager;
+    }
+
+    public async Task<IViewComponentResult> InvokeAsync()
+    {
+        var user = await _userManager.GetUserAsync(HttpContext.User);
+
+        var model = new NavbarViewModel
+        {
+            FullName = user != null ? $"{user.Name} {user.Surname}" : "Bilinmeyen Kullanıcı",
+            Email = user?.Email ?? ""
+        };
+
+        return View(model);
     }
 }

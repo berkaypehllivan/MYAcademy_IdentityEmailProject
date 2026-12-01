@@ -1,0 +1,82 @@
+﻿@model VerifyCodeViewModel
+@{
+    ViewData["Title"] = "E-posta Doğrulama";
+    ViewData["BrandHeading"] = "Hesabınızı doğrulayın.";
+    ViewData["BrandSub"] = "Kurumsal e-posta adresinize gönderdiğimiz 6 haneli kodu girerek hesabınızı etkinleştirin.";
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
+}
+
+@section BrandFeatures {
+    <ul class="auth-feature-list">
+        <li class="auth-feature">
+            <i class="bi bi-shield-check"></i>
+            <span>Kod yalnızca 3 dakika geçerlidir.</span>
+        </li>
+        <li class="auth-feature">
+            <i class="bi bi-arrow-repeat"></i>
+            <span>Ulaşmadıysa yeniden gönderebilirsiniz.</span>
+        </li>
+        <li class="auth-feature">
+            <i class="bi bi-envelope-check"></i>
+            <span>Doğrulama sonrası otomatik giriş yaparsınız.</span>
+        </li>
+    </ul>
+}
+
+<div class="auth-form-wrap">
+    <h2 class="auth-heading">E-posta Doğrulama</h2>
+    <p class="auth-subtext"><strong>@Model.Email</strong> adresine gönderilen 6 haneli kodu girin.</p>
+
+    <form asp-controller="Register" asp-action="VerifyCode" method="post">
+        <input type="hidden" asp-for="Email" />
+        <div asp-validation-summary="ModelOnly" class="auth-validation-summary"></div>
+
+        <div class="auth-field">
+            <label asp-for="Code">Doğrulama Kodu</label>
+            <div class="auth-input-group">
+                <input asp-for="Code" class="form-control auth-code-input" placeholder="------" maxlength="6"
+                       inputmode="numeric" autocomplete="one-time-code" autofocus>
+            </div>
+            <span asp-validation-for="Code" class="auth-field-error"></span>
+        </div>
+
+        <button type="submit" class="btn-auth-primary">Doğrula</button>
+    </form>
+
+    <form asp-controller="Register" asp-action="ResendCode" method="post">
+        <input type="hidden" name="email" value="@Model.Email" />
+        <button type="submit" id="resendButton" class="btn-auth-secondary"
+                disabled="@(Model.ResendCooldown > 0)">
+            Kodu Yeniden Gönder
+        </button>
+    </form>
+
+    <p class="auth-switch">E-posta adresiniz yanlış mı? <a asp-controller="Register" asp-action="SignUp">Kayda dönün</a></p>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const resendButton = document.getElementById('resendButton');
+            let remaining = @Model.ResendCooldown;
+
+            if (remaining > 0) {
+                const originalText = resendButton.textContent.trim();
+
+                const tick = () => {
+                    resendButton.textContent = `Yeniden gönder (${remaining}sn)`;
+                    remaining--;
+
+                    if (remaining < 0) {
+                        resendButton.disabled = false;
+                        resendButton.textContent = originalText;
+                        clearInterval(timer);
+                    }
+                };
+
+                tick();
+                const timer = setInterval(tick, 1000);
+            }
+        })();
+    </script>
+}

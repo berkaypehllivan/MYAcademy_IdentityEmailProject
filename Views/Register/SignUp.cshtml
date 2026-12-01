@@ -1,33 +1,75 @@
 ﻿@model UserRegisterViewModel
-
 @{
-    Layout = null;
+    ViewData["Title"] = "Kayıt Ol";
+    ViewData["BrandHeading"] = "Ekibinizi Postane'ye birkaç dakikada taşıyın.";
+    ViewData["BrandSub"] = "Kurumsal e-posta adresinizle hesabınızı oluşturun, yöneticiniz onayladığında ekibinize katılın.";
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
 }
 
-<link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+<div class="auth-form-wrap">
+    <h2 class="auth-heading">Hesap oluştur</h2>
+    <p class="auth-subtext">Kurumsal e-posta adresinizle birkaç adımda başlayın.</p>
 
-<div class="container">
-    <br />
-    <br />
-    <form method="post">
-        <label>Adınız</label>
-        <input type="text" asp-for="Name" class="form-control"/>
-        <br />
-        <label>Soyadınız</label>
-        <input type="text" asp-for="Surname" class="form-control"/>
-        <br />
-        <label>Kullanıcı Adınız</label>
-        <input type="text" asp-for="Username" class="form-control"/>
-        <br />
-        <label>E-Posta Adresiniz</label>
-        <input type="text" asp-for="Email" class="form-control"/>
-        <br />
-        <label>Şifreniz</label>
-        <input type="text" asp-for="Password" class="form-control"/>
-        <br />
-        <label>Şifre Tekrar</label>
-        <input type="text" asp-for="ConfirmPassword" class="form-control"/>
-        <br />
-        <button class="btn btn-info">Kullanıcı Ekle</button>
+    <form asp-controller="Register" asp-action="SignUp" method="post">
+        <div asp-validation-summary="ModelOnly" class="auth-validation-summary"></div>
+
+        <div class="auth-field-row">
+            <div class="auth-field">
+                <label asp-for="Name">Ad</label>
+                <div class="auth-input-group">
+                    <i class="bi bi-person auth-input-icon"></i>
+                    <input asp-for="Name" class="form-control" placeholder="Ahmet" autocomplete="given-name">
+                </div>
+                <span asp-validation-for="Name" class="auth-field-error"></span>
+            </div>
+
+            <div class="auth-field">
+                <label asp-for="Surname">Soyad</label>
+                <div class="auth-input-group">
+                    <i class="bi bi-person auth-input-icon"></i>
+                    <input asp-for="Surname" class="form-control" placeholder="Yılmaz" autocomplete="family-name">
+                </div>
+                <span asp-validation-for="Surname" class="auth-field-error"></span>
+            </div>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="Email">Kurumsal e-posta</label>
+            <div class="auth-input-group">
+                <i class="bi bi-envelope auth-input-icon"></i>
+                <input asp-for="Email" class="form-control" placeholder="ad.soyad@sirket.com" autocomplete="username">
+            </div>
+            <span asp-validation-for="Email" class="auth-field-error"></span>
+        </div>
+
+        <div class="auth-field-row">
+            <div class="auth-field">
+                <label asp-for="Password">Şifre</label>
+                <div class="auth-input-group">
+                    <i class="bi bi-lock auth-input-icon"></i>
+                    <input asp-for="Password" class="form-control has-toggle" placeholder="••••••••" autocomplete="new-password">
+                    <button type="button" class="auth-toggle-visibility" data-toggle-for="Password" aria-label="Şifreyi göster">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Password" class="auth-field-error"></span>
+            </div>
+
+            <div class="auth-field">
+                <label asp-for="ConfirmPassword">Şifre tekrar</label>
+                <div class="auth-input-group">
+                    <i class="bi bi-lock auth-input-icon"></i>
+                    <input asp-for="ConfirmPassword" class="form-control has-toggle" placeholder="••••••••" autocomplete="new-password">
+                    <button type="button" class="auth-toggle-visibility" data-toggle-for="ConfirmPassword" aria-label="Şifreyi göster">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="ConfirmPassword" class="auth-field-error"></span>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-auth-primary">Hesap oluştur</button>
     </form>
+
+    <p class="auth-switch">Zaten bir hesabınız var mı? <a asp-controller="Login" asp-action="SignIn">Giriş yapın</a></p>
 </div>

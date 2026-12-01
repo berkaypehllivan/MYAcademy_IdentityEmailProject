@@ -1,12 +1,33 @@
-﻿<aside class="app-sidebar" id="appSidebar">
+﻿@model SidebarViewModel
 
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var currentCategory = Context.Request.Query["categoryId"].ToString();
+
+    string ActiveIf(string controller, string action) =>
+        currentController == controller && currentAction == action && string.IsNullOrEmpty(currentCategory) ? "active" : "";
+
+    string TagColorClass(string? name) => name?.Trim().ToLower() switch
+    {
+        "iş" => "tag-work",
+        "kişisel" => "tag-personal",
+        "önemli" => "tag-important",
+        "fatura" => "tag-invoice",
+        "destek" => "tag-support",
+        _ => "tag-work"
+    };
+}
+
+<aside class="app-sidebar" id="appSidebar">
     <div class="sidebar-brand">
-        <!-- Logo: zarf + bildirim noktası -->
         <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#4D7A5B" />
+            <rect width="32" height="32" rx="8" style="fill: var(--primary);" />
             <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
-            <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            <circle cx="24.5" cy="9.5" r="3.5" fill="#F0C9AE" stroke="#4D7A5B" stroke-width="1.5" />
+            <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" />
+            <circle cx="24.5" cy="9.5" r="3.5" style="fill: var(--primary-soft); stroke: var(--primary-strong);"
+                    stroke-width="1.5" />
         </svg>
         <div class="sidebar-brand-name">
             Postane
@@ -15,49 +36,101 @@
     </div>
 
     <div class="sidebar-compose">
-        <a href="#" class="btn-compose">
+        <a asp-controller="Message" asp-action="CreateMessage" class="btn-compose">
             <i class="bi bi-pencil-square"></i>
             Yeni Mesaj
         </a>
     </div>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Ana gezinme">
         <div class="sidebar-heading">Ana Menü</div>
         <ul class="sidebar-menu">
-            <li><a href="#" class="sidebar-link"><i class="bi bi-grid"></i>Dashboard</a></li>
             <li>
-                <a href="#" class="sidebar-link active">
+                <a asp-controller="Dashboard" asp-action="Index" class="sidebar-link @ActiveIf("Dashboard", "Index")">
+                    <i class="bi bi-grid"></i>Dashboard
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Message" asp-action="Inbox" class="sidebar-link @ActiveIf("Message", "Inbox")"
+                   aria-current="@(ActiveIf("Message", "Inbox") == "active" ? "page" : null)">
                     <i class="bi bi-inbox"></i>Gelen Kutusu
-                    <span class="sidebar-count" id="sidebarUnreadCount">4</span>
+                    @if (Model.UnreadInboxCount > 0)
+                    {
+                        <span class="sidebar-count" id="sidebarUnreadCount">@Model.UnreadInboxCount</span>
+                    }
                 </a>
             </li>
-            <li><a href="#" class="sidebar-link"><i class="bi bi-send"></i>Gönderilenler</a></li>
             <li>
-                <a href="#" class="sidebar-link">
+                <a asp-controller="Message" asp-action="Sendbox" class="sidebar-link @ActiveIf("Message", "Sendbox")">
+                    <i class="bi bi-send"></i>Gönderilenler
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Message" asp-action="Draftbox" class="sidebar-link @ActiveIf("Message", "Draftbox")">
                     <i class="bi bi-file-earmark-text"></i>Taslaklar
-                    <span class="sidebar-count">2</span>
+                    @if (Model.DraftCount > 0)
+                    {
+                        <span class="sidebar-count">@Model.DraftCount</span>
+                    }
                 </a>
             </li>
             <li>
-                <a href="#" class="sidebar-link">
+                <a asp-controller="Message" asp-action="Starredbox"
+                   class="sidebar-link @ActiveIf("Message", "Starredbox")">
                     <i class="bi bi-star"></i>Yıldızlı Mesajlar
-                    <span class="sidebar-count" id="sidebarStarredCount">3</span>
+                    @if (Model.StarredCount > 0)
+                    {
+                        <span class="sidebar-count" id="sidebarStarredCount">@Model.StarredCount</span>
+                    }
                 </a>
             </li>
-            <li><a href="#" class="sidebar-link"><i class="bi bi-trash3"></i>Çöp Kutusu</a></li>
+            <li>
+                <a asp-controller="Message" asp-action="Trashbox" class="sidebar-link @ActiveIf("Message", "Trashbox")">
+                    <i class="bi bi-trash3"></i>Çöp Kutusu
+                    @if (Model.TrashCount > 0)
+                    {
+                        <span class="sidebar-count">@Model.TrashCount</span>
+                    }
+                </a>
+            </li>
         </ul>
 
         <div class="sidebar-heading">Hesap</div>
         <ul class="sidebar-menu">
-            <li><a href="#" class="sidebar-link"><i class="bi bi-person"></i>Profilim</a></li>
-            <li><a href="#" class="sidebar-link"><i class="bi bi-gear"></i>Ayarlar</a></li>
+            <li>
+                <a asp-controller="Profile" asp-action="Index" class="sidebar-link @ActiveIf("Profile", "Index")">
+                    <i class="bi bi-person"></i>Profilim
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Profile" asp-action="Settings" class="sidebar-link @ActiveIf("Profile", "Settings")">
+                    <i class="bi bi-gear"></i>Ayarlar
+                </a>
+            </li>
         </ul>
 
-        <div class="sidebar-heading">Etiketler</div>
+        <div class="sidebar-heading d-flex align-items-center justify-content-between pe-2">
+            <span>Etiketler</span>
+            <button type="button" class="btn btn-sm p-0 border-0 text-muted" data-bs-toggle="modal"
+                    data-bs-target="#addCategoryModal" title="Yeni Etiket Ekle" aria-label="Yeni Etiket Ekle">
+                <i class="bi bi-plus-lg"></i>
+            </button>
+        </div>
         <ul class="sidebar-menu">
-            <li><a href="#" class="sidebar-link"><i class="bi bi-tag-fill tag-work"></i>İş</a></li>
-            <li><a href="#" class="sidebar-link"><i class="bi bi-tag-fill tag-personal"></i>Kişisel</a></li>
-            <li><a href="#" class="sidebar-link"><i class="bi bi-tag-fill tag-important"></i>Önemli</a></li>
+            @foreach (var cat in Model.Categories)
+            {
+                var isCatActive = currentCategory == cat.CategoryId.ToString() ? "active" : "";
+                <li>
+                    <a asp-controller="Message" asp-action="Inbox" asp-route-categoryId="@cat.CategoryId"
+                       class="sidebar-link @isCatActive">
+                        <i class="bi bi-tag-fill @TagColorClass(cat.CategoryName)"></i>@cat.CategoryName
+                        @if (cat.MessageCount > 0)
+                        {
+                            <span class="sidebar-count">@cat.MessageCount</span>
+                        }
+                    </a>
+                </li>
+            }
         </ul>
     </nav>
 
@@ -72,3 +145,26 @@
 </aside>
 
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<!-- Yeni Etiket Ekleme Modalı -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <form asp-controller="Category" asp-action="CreateCategory" method="post">
+                <div class="modal-header">
+                    <h6 class="modal-title">Yeni Etiket Oluştur</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small text-muted">Etiket Adı</label>
+                    <input type="text" name="CategoryName" class="form-control form-control-sm"
+                           placeholder="Örn: Fatura, Proje, Destek" required maxlength="30" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

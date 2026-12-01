@@ -1,20 +1,47 @@
 ﻿@model UserLoginViewModel
-
 @{
-    Layout = null;
+    ViewData["Title"] = "Giriş Yap";
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
 }
 
-<link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+<div class="auth-form-wrap">
+    <h2 class="auth-heading">Giriş yap</h2>
+    <p class="auth-subtext">Kurumsal hesabınızla devam edin.</p>
 
-<form method="post">
-<div class="container">
-    <br />
-    <label>Kullanıcı Adı</label>
-    <input type="text" asp-for="Username" class="form-control"/>
-    <br />
-    <label>Şifre</label>
-    <input type="text" asp-for="Password" class="form-control"/>
-    <br />
-    <button class="btn btn-info">Giriş Yap</button>
+    <form asp-controller="Login" asp-action="SignIn" method="post">
+        <div asp-validation-summary="ModelOnly" class="auth-validation-summary"></div>
+
+        <div class="auth-field">
+            <label asp-for="Email">Kurumsal e-posta</label>
+            <div class="auth-input-group">
+                <i class="bi bi-envelope auth-input-icon"></i>
+                <input asp-for="Email" class="form-control" placeholder="ad.soyad@sirket.com" autocomplete="username">
+            </div>
+            <span asp-validation-for="Email" class="auth-field-error"></span>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="Password">Şifre</label>
+            <div class="auth-input-group">
+                <i class="bi bi-lock auth-input-icon"></i>
+                <input asp-for="Password" class="form-control has-toggle" placeholder="••••••••" autocomplete="current-password">
+                <button type="button" class="auth-toggle-visibility" data-toggle-for="Password" aria-label="Şifreyi göster">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </div>
+            <span asp-validation-for="Password" class="auth-field-error"></span>
+        </div>
+
+        <div class="auth-row">
+            <label class="auth-remember">
+                <input asp-for="RememberMe" class="form-check-input">
+                Beni hatırla
+            </label>
+            <a asp-controller="Login" asp-action="ForgotPassword" class="auth-forgot">Şifremi unuttum</a>
+        </div>
+
+        <button type="submit" class="btn-auth-primary">Giriş yap</button>
+    </form>
+
+    <p class="auth-switch">Hesabınız yok mu? <a asp-controller="Register" asp-action="SignUp">Kayıt olun</a></p>
 </div>
-</form>
