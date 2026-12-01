@@ -75,6 +75,19 @@ public class MessageController : Controller
         return View(trashItems);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Starredbox(string? q, string? filter)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
+        var starredMessages = await _messageService.GetStarredAsync(currentUser.Email!, q);
+
+        ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        return View(starredMessages);
+    }
+
     public async Task<IActionResult> CreateMessage(int? id)
     {
         if (id.HasValue)
@@ -142,7 +155,7 @@ public class MessageController : Controller
         return RedirectToAction("Sendbox");
     }
 
-    [HttpGet("Message/{box:regex(^(Inbox|Sendbox|Trashbox)$)}/MessageDetail/{id:int}", Name = "MessageDetailByBox")]
+    [HttpGet("Message/{box:regex(^(Inbox|Sendbox|Trashbox|Starredbox)$)}/MessageDetail/{id:int}", Name = "MessageDetailByBox")]
     public async Task<IActionResult> MessageDetail(string box, int id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
@@ -152,6 +165,9 @@ public class MessageController : Controller
             detail = await _messageService.GetMessageDetailAsync(id, currentUser.Email);
         else if (string.Equals(box, "Sendbox", StringComparison.OrdinalIgnoreCase))
             detail = await _messageService.GetSentMessageDetailAsync(id, currentUser.Email);
+        else if (string.Equals(box, "Starredbox", StringComparison.OrdinalIgnoreCase))
+            detail = await _messageService.GetMessageDetailAsync(id, currentUser.Email)
+                     ?? await _messageService.GetSentMessageDetailAsync(id, currentUser.Email);
         else
             detail = await _messageService.GetTrashDetailAsync(id, currentUser.Email);
 
@@ -160,8 +176,8 @@ public class MessageController : Controller
             return RedirectToAction("Page403", "ErrorPages");
         }
 
+        ViewBag.SourceBox = box;
         return View(detail);
-
     }
 
     [HttpPost]
@@ -272,28 +288,6 @@ public class MessageController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AutoSaveDraft(CreateMessageViewModel model)
-    {
-        var currentUser = await _userManager.GetUserAsync(User);
-
-        bool isEmpty = string.IsNullOrWhiteSpace(model.ReceiverEmail)
-            && string.IsNullOrWhiteSpace(model.Subject)
-            && string.IsNullOrWhiteSpace(model.MessageDetail);
-
-        if (isEmpty)
-            return Json(new { saved = false });
-
-        var draftId = await _messageService.SaveDraftAsync(
-            model.DraftId, currentUser.Email, model.ReceiverEmail, model.Subject, model.MessageDetail);
-
-
-        //this.SetToastMessage("Taslak otomatik olarak kaydedildi.", ToastType.Info); TODO
-
-        return Json(new { saved = true, draftId });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteInboxMessages(List<int> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
@@ -366,6 +360,37 @@ public class MessageController : Controller
             this.SetToastMessage("Geri yüklenecek mesaj bulunamadı.", ToastType.Error);
 
         return RedirectToAction("Trashbox");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UnstarMessages(List<int> ids)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
+        if (ids is null || ids.Count == 0)
+            return RedirectToAction("Starredbox");
+
+        var unstarredCount = await _messageService.UnstarMessagesAsync(ids, currentUser.Email!);
+
+        if (unstarredCount > 0)
+            this.SetToastMessage($"{unstarredCount} mesaj yıldızlılardan çıkarıldı.", ToastType.Info);
+
+        return RedirectToAction("Starredbox");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleStar(int id)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null)
+            return Unauthorized();
+
+        var isStarred = await _messageService.ToggleStarAsync(id, currentUser.Email!);
+        return Json(new { isStarred });
     }
 
 }

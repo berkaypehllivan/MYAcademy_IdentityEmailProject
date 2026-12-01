@@ -30,6 +30,9 @@ public class _MessageLayoutSidebarComponentPartial : ViewComponent
             UnreadInboxCount = await _context.Messages
             .CountAsync(x => x.ReceiverEmail == userEmail && !x.IsDraft && !x.DeletedByReceiver && !x.IsRead),
 
+            SentCount = await _context.Messages
+            .CountAsync(x => x.SenderEmail == userEmail && !x.IsDraft && !x.DeletedBySender && !x.IsRead),
+
             DraftCount = await _context.Messages
             .CountAsync(x => x.SenderEmail == userEmail && x.IsDraft && !x.DeletedBySender),
 

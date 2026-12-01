@@ -2,7 +2,6 @@
 using Microsoft.EntityFrameworkCore;
 using MYAcademy_IdentityEmailProject.Context;
 using MYAcademy_IdentityEmailProject.Entities;
-using MYAcademy_IdentityEmailProject.Models;
 using MYAcademy_IdentityEmailProject.ViewModels;
 
 namespace MYAcademy_IdentityEmailProject.Services;
@@ -53,6 +52,7 @@ public class MessageService : IMessageService
                 MessageDetail = x.Message.MessageDetail,
                 SendDate = x.Message.SendDate,
                 IsRead = x.Message.IsRead,
+                IsStarred = x.Message.IsStarred,
                 CategoryName = x.Message.Category != null ? x.Message.Category.CategoryName : null
             })
             .ToListAsync();
@@ -114,6 +114,7 @@ public class MessageService : IMessageService
                 MessageDetail = x.Message.MessageDetail,
                 SendDate = x.Message.SendDate,
                 IsRead = x.Message.IsRead,
+                IsStarred = x.Message.IsStarred,
                 CategoryName = x.Message.Category != null ? x.Message.Category.CategoryName : null
             })
             .ToListAsync();
@@ -284,6 +285,7 @@ public class MessageService : IMessageService
                 ReceiverEmail = m.ReceiverEmail,
                 Subject = m.Subject,
                 MessageDetail = m.MessageDetail,
+                IsStarred = m.IsStarred,
                 LastUpdated = m.SendDate
             })
             .ToListAsync();
@@ -570,5 +572,106 @@ public class MessageService : IMessageService
             Box = "Trash",
             OriginalCategory = originalCategory
         };
+    }
+
+    public async Task<List<StarredMessageViewModel>> GetStarredAsync(string currentUserEmail, string? searchTerm = null)
+    {
+        var query = _context.Messages
+            .Include(m => m.Category)
+            .Where(m => m.IsStarred &&
+                ((m.SenderEmail == currentUserEmail && !m.DeletedBySender) ||
+                 (!m.IsDraft && m.ReceiverEmail == currentUserEmail && !m.DeletedByReceiver)));
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim();
+            query = query.Where(m =>
+                m.Subject.Contains(term) ||
+                m.MessageDetail.Contains(term) ||
+                m.SenderEmail.Contains(term) ||
+                (m.ReceiverEmail != null && m.ReceiverEmail.Contains(term)));
+        }
+
+        var messages = await query.OrderByDescending(m => m.SendDate).ToListAsync();
+        var result = new List<StarredMessageViewModel>();
+
+        foreach (var m in messages)
+        {
+            bool isSender = string.Equals(m.SenderEmail, currentUserEmail, StringComparison.OrdinalIgnoreCase);
+
+            string box;
+            string counterpartEmail;
+
+            if (m.IsDraft)
+            {
+                box = "Taslak";
+                counterpartEmail = m.ReceiverEmail ?? string.Empty;
+            }
+            else if (isSender)
+            {
+                box = "Giden";
+                counterpartEmail = m.ReceiverEmail ?? string.Empty;
+            }
+            else
+            {
+                box = "Gelen";
+                counterpartEmail = m.SenderEmail;
+            }
+
+            var counterpart = !string.IsNullOrWhiteSpace(counterpartEmail)
+                ? await _context.Users.FirstOrDefaultAsync(u => u.Email == counterpartEmail)
+                : null;
+
+            result.Add(new StarredMessageViewModel
+            {
+                MessageId = m.MessageId,
+                Box = box,
+                CounterpartEmail = counterpartEmail,
+                CounterpartFullName = counterpart != null ? $"{counterpart.Name} {counterpart.Surname}" : counterpartEmail,
+                Subject = m.Subject,
+                MessageDetail = m.MessageDetail,
+                SendDate = m.SendDate,
+                IsRead = m.IsRead,
+                CategoryName = m.Category?.CategoryName
+            });
+        }
+
+        return result;
+    }
+
+    public async Task<int> UnstarMessagesAsync(List<int> messageIds, string currentUserEmail)
+    {
+        if (messageIds is null || messageIds.Count == 0)
+            return 0;
+
+        var messages = await _context.Messages
+            .Where(m => messageIds.Contains(m.MessageId) && m.IsStarred &&
+            ((m.SenderEmail == currentUserEmail && !m.DeletedBySender) ||
+            (m.ReceiverEmail == currentUserEmail && !m.DeletedByReceiver)))
+            .ToListAsync();
+
+        if (messages.Count == 0) return 0;
+
+        foreach (var message in messages)
+            message.IsStarred = false;
+
+        await _context.SaveChangesAsync();
+        return messages.Count;
+    }
+
+    public async Task<bool> ToggleStarAsync(int messageId, string currentUserEmail)
+    {
+        var message = await _context.Messages.FirstOrDefaultAsync(m =>
+        m.MessageId == messageId &&
+        ((m.SenderEmail == currentUserEmail && !m.DeletedBySender) ||
+        (m.ReceiverEmail == currentUserEmail && !m.DeletedByReceiver)));
+
+        if (message is null)
+            return false;
+
+        message.IsStarred = !message.IsStarred;
+        await _context.SaveChangesAsync();
+
+        return message.IsStarred;
     }
 }

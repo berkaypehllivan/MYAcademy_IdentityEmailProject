@@ -11,15 +11,18 @@
         ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant()
         : (parts.Length == 1 ? parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpperInvariant() : "?");
     var isFromTrash = Model.Box == "Trash";
+    var isFromStarred = (ViewBag.SourceBox as string) == "Starredbox";
 }
 
 <main class="inbox-container" data-message-id="@Model.MessageId">
 
     <!-- Üst Geri Dönüş ve Aksiyon Çubuğu -->
     <div class="message-detail-topbar">
-        <a asp-action="@(isFromTrash ? "Trashbox" : (isFromSendbox ? "Sendbox" : "Inbox"))" class="message-back-btn">
+        <a asp-action="@(isFromStarred ? "Starredbox" : (isFromTrash ? "Trashbox" : (isFromSendbox ? "Sendbox" : "Inbox")))"
+           class="message-back-btn">
             <i class="bi bi-arrow-left"></i>
-            @(isFromTrash ? "Çöp Kutusuna Dön" : (isFromSendbox ? "Gönderilenlere Dön" : "Gelen Kutusuna Dön"))
+            @(isFromStarred ? "Yıldızlı Mesajlara Dön" : (isFromTrash ? "Çöp Kutusuna Dön" : (isFromSendbox ?
+      "Gönderilenlere Dön" : "Gelen Kutusuna Dön")))
         </a>
 
         @if (isFromTrash)
@@ -78,8 +81,7 @@
                         </form>
                     }
                 }
-                <button type="button" class="btn-toolbar-action" id="deleteBtn" data-bs-toggle="tooltip"
-                        data-bs-title="Çöp Kutusuna Taşı" aria-label="Çöp Kutusuna Taşı">
+                <button type="button" class="btn-toolbar-action" id="deleteBtn" data-bs-toggle="tooltip">
                     <i class="bi bi-trash3"></i>
                     Çöp Kutusuna Taşı
                 </button>
@@ -172,93 +174,92 @@
             }
 
         </section>
-    </main>
 
-    <!-- Mesaj İletme Modalı -->
-    <div class="modal fade" id="forwardModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form asp-action="Forward" method="post">
-                    <input type="hidden" name="OriginalMessageId" value="@Model.MessageId" />
-                    <div class="modal-header">
-                        <h5 class="modal-title">Mesajı İlet</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="message-field">
-                            <label for="forwardTo">Kime</label>
-                            <input type="email" id="forwardTo" name="To" placeholder="ad.soyad@sirket.com" required>
+        <!-- Mesaj İletme Modalı -->
+        <div class="modal fade" id="forwardModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form asp-action="Forward" method="post">
+                        <input type="hidden" name="OriginalMessageId" value="@Model.MessageId" />
+                        <div class="modal-header">
+                            <h5 class="modal-title">Mesajı İlet</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                         </div>
-                        <div class="message-field">
-                            <label for="forwardNote">Not ekleyin (opsiyonel)</label>
-                            <textarea id="forwardNote" name="Note" rows="3"
-                                      placeholder="İletirken eklemek istediğiniz kısa not…"></textarea>
+                        <div class="modal-body">
+                            <div class="message-field">
+                                <label for="forwardTo">Kime</label>
+                                <input type="email" id="forwardTo" name="To" placeholder="ad.soyad@sirket.com" required>
+                            </div>
+                            <div class="message-field">
+                                <label for="forwardNote">Not ekleyin (opsiyonel)</label>
+                                <textarea id="forwardNote" name="Note" rows="3"
+                                          placeholder="İletirken eklemek istediğiniz kısa not…"></textarea>
+                            </div>
+                            <div class="forward-preview">
+                                <div class="forward-preview-label">İletilecek mesaj</div>
+                                <div class="forward-preview-subject">@Model.Subject</div>
+                                <div class="forward-preview-meta">@Model.SenderFullName — @Model.SendDate.ToString("dd MMMM yyyy, HH:mm", trCulture)</div>
+                            </div>
                         </div>
-                        <div class="forward-preview">
-                            <div class="forward-preview-label">İletilecek mesaj</div>
-                            <div class="forward-preview-subject">@Model.Subject</div>
-                            <div class="forward-preview-meta">@Model.SenderFullName — @Model.SendDate.ToString("dd MMMM yyyy, HH:mm", trCulture)</div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn-app-light" data-bs-dismiss="modal">Vazgeç</button>
+                            <button type="submit" class="btn-compose"><i class="bi bi-forward"></i> İlet</button>
                         </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn-app-light" data-bs-dismiss="modal">Vazgeç</button>
-                        <button type="submit" class="btn-compose"><i class="bi bi-forward"></i> İlet</button>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
         </div>
-    </div>
 
-    <form asp-action="@(isFromSendbox ? "DeleteSentMessages" : "DeleteInboxMessages")" method="post" id="deleteMessageForm"
-          style="display:none;">
-        <input type="hidden" name="ids" value="@Model.MessageId" />
-    </form>
+        <form asp-action="@(isFromSendbox ? "DeleteSentMessages" : "DeleteInboxMessages")" method="post"
+              id="deleteMessageForm" style="display:none;">
+            <input type="hidden" name="ids" value="@Model.MessageId" />
+        </form>
     
-    <script>
-        (function () {
-            const replyComposer = document.getElementById('replyComposer');
-            const quickFooter = document.getElementById('quickFooter');
-            const replyTextarea = document.getElementById('replyTextarea');
-            const replyToggleBtn = document.getElementById('replyToggleBtn');
-            const replyBottomBtn = document.getElementById('replyBottomBtn');
-            const replyCancelBtn = document.getElementById('replyCancelBtn');
-            const deleteBtn = document.getElementById('deleteBtn');
-            const deleteMessageForm = document.getElementById('deleteMessageForm');
-            const permanentDeleteBtn = document.getElementById('permanentDeleteBtn');
-            const permanentDeleteForm = document.getElementById('permanentDeleteForm');
+        <script>
+                (function () {
+                    const replyComposer = document.getElementById('replyComposer');
+                    const quickFooter = document.getElementById('quickFooter');
+                    const replyTextarea = document.getElementById('replyTextarea');
+                    const replyToggleBtn = document.getElementById('replyToggleBtn');
+                    const replyBottomBtn = document.getElementById('replyBottomBtn');
+                    const replyCancelBtn = document.getElementById('replyCancelBtn');
+                    const deleteBtn = document.getElementById('deleteBtn');
+                    const deleteMessageForm = document.getElementById('deleteMessageForm');
+                    const permanentDeleteBtn = document.getElementById('permanentDeleteBtn');
+                    const permanentDeleteForm = document.getElementById('permanentDeleteForm');
 
-            permanentDeleteBtn?.addEventListener('click', function () {
-                window.confirmAndSubmit(permanentDeleteForm, {
-                    title: 'Kalıcı olarak sil',
-                    text: 'Bu öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.',
-                    confirmLabel: 'Kalıcı Olarak Sil'
-                });
-            });
+                    permanentDeleteBtn?.addEventListener('click', function () {
+                        window.confirmAndSubmit(permanentDeleteForm, {
+                            title: 'Kalıcı olarak sil',
+                            text: 'Bu öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+                            confirmLabel: 'Kalıcı Olarak Sil'
+                        });
+                    });
 
-            function openReplyComposer() {
-                replyComposer.classList.add('show');
-                quickFooter.classList.add('is-hidden');
-                replyComposer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                replyTextarea?.focus();
-            }
+                    function openReplyComposer() {
+                        replyComposer.classList.add('show');
+                        quickFooter.classList.add('is-hidden');
+                        replyComposer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        replyTextarea?.focus();
+                    }
 
-            function closeReplyComposer() {
-                replyComposer.classList.remove('show');
-                quickFooter.classList.remove('is-hidden');
-            }
+                    function closeReplyComposer() {
+                        replyComposer.classList.remove('show');
+                        quickFooter.classList.remove('is-hidden');
+                    }
 
-            deleteBtn?.addEventListener('click', function () {
-                window.confirmAndSubmit(deleteMessageForm, {
-                    title: 'Mesajı sil',
-                    text: 'Bu mesaj çöp kutusuna taşınacak.',
-                    confirmLabel: 'Çöp Kutusuna Taşı'
-                });
-            });
+                    deleteBtn?.addEventListener('click', function () {
+                        window.confirmAndSubmit(deleteMessageForm, {
+                            title: 'Mesajı sil',
+                            text: 'Bu mesaj çöp kutusuna taşınacak.',
+                            confirmLabel: 'Çöp Kutusuna Taşı'
+                        });
+                    });
 
-            replyToggleBtn?.addEventListener('click', () => {
-                replyComposer.classList.contains('show') ? closeReplyComposer() : openReplyComposer();
-            });
-            replyBottomBtn?.addEventListener('click', openReplyComposer);
-            replyCancelBtn?.addEventListener('click', closeReplyComposer);
-        })();
-    </script>
+                    replyToggleBtn?.addEventListener('click', () => {
+                        replyComposer.classList.contains('show') ? closeReplyComposer() : openReplyComposer();
+                    });
+                    replyBottomBtn?.addEventListener('click', openReplyComposer);
+                    replyCancelBtn?.addEventListener('click', closeReplyComposer);
+                })();
+        </script>

@@ -1,5 +1,4 @@
-﻿using MYAcademy_IdentityEmailProject.Models;
-using MYAcademy_IdentityEmailProject.ViewModels;
+﻿using MYAcademy_IdentityEmailProject.ViewModels;
 
 namespace MYAcademy_IdentityEmailProject.Services;
 
@@ -26,4 +25,8 @@ public interface IMessageService
     Task<int> PermanentlyDeleteAsync(List<int> messageIds, string currentUserEmail);
     Task<int> RestoreAsync(List<int> messageIds, string currentUserEmail);
     Task<MessageDetailViewModel?> GetTrashDetailAsync(int messageId, string currentUserEmail);
+
+    Task<List<StarredMessageViewModel>> GetStarredAsync(string currentUserEmail, string? searchTerm = null);
+    Task<int> UnstarMessagesAsync(List<int> messageIds, string currentUserEmail);
+    Task<bool> ToggleStarAsync(int messageId, string currentUserEmail);
 }

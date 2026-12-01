@@ -1113,22 +1113,36 @@ body.sidebar-collapsed .app-main {
   }
 
   .mail-meta {
-    grid-template-columns: auto auto;
-    column-gap: 8px;
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
   }
 
   .mail-label {
-    display: none;
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+
+  .mail-date {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
   }
 
   .mail-attachment {
     grid-column: 1;
     font-size: 13px;
-  }
-
-  .mail-date {
-    grid-column: 2;
-    min-width: 40px;
   }
 
   .inbox-footer {
