@@ -1,0 +1,12 @@
+﻿namespace MYAcademy_IdentityEmailProject.ViewModels;
+
+public class TrashItemViewModel
+{
+    public int MessageId { get; set; }
+    public string Category { get; set; } = string.Empty;
+    public string CounterpartEmail { get; set; } = string.Empty;
+    public string CounterpartFullName { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public string MessageDetail { get; set; } = string.Empty;
+    public DateTime SendDate { get; set; }
+}

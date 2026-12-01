@@ -22,25 +22,57 @@ public class MessageController : Controller
         _messageService = messageService;
     }
 
-    public async Task<IActionResult> Inbox(string? q)
+    public async Task<IActionResult> Inbox(string? q, string? filter, int? categoryId)
     {
         var currentUser = await _userManager.GetUserAsync(User);
-        var messages = await _messageService.GetInboxAsync(currentUser.Email, q);
+
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
+        var messages = await _messageService.GetInboxAsync(currentUser.Email, q, categoryId);
+
+        ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        ViewBag.CurrentCategoryId = categoryId;
         return View(messages);
     }
 
-    public async Task<IActionResult> Sendbox(string? q)
+    public async Task<IActionResult> Sendbox(string? q, string? filter)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
         var messages = await _messageService.GetSentMessagesAsync(currentUser.Email, q);
+
+        ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
         return View(messages);
     }
 
-    public async Task<IActionResult> Draftbox(string? q)
+    public async Task<IActionResult> Draftbox(string? q, string? filter)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
         var drafts = await _messageService.GetDraftsAsync(currentUser.Email, q);
+
+        ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
         return View(drafts);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Trashbox(string? q, string? filter)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null)
+            return RedirectToAction("SignIn", "Login");
+
+        var trashItems = await _messageService.GetTrashAsync(currentUser.Email, q);
+
+        ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        return View(trashItems);
     }
 
     public async Task<IActionResult> CreateMessage(int? id)
@@ -67,6 +99,9 @@ public class MessageController : Controller
     {
 
         var currentUser = await _userManager.GetUserAsync(User);
+
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
 
         if (action == "draft")
         {
@@ -107,13 +142,18 @@ public class MessageController : Controller
         return RedirectToAction("Sendbox");
     }
 
-    [HttpGet("Message/{box:regex(^(Inbox|Sendbox)$)}/MessageDetail/{id:int}", Name = "MessageDetailByBox")]
+    [HttpGet("Message/{box:regex(^(Inbox|Sendbox|Trashbox)$)}/MessageDetail/{id:int}", Name = "MessageDetailByBox")]
     public async Task<IActionResult> MessageDetail(string box, int id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
-        var detail = string.Equals(box, "Inbox", StringComparison.OrdinalIgnoreCase)
-                ? await _messageService.GetMessageDetailAsync(id, currentUser.Email)
-                : await _messageService.GetSentMessageDetailAsync(id, currentUser.Email);
+
+        MessageDetailViewModel? detail;
+        if (string.Equals(box, "Inbox", StringComparison.OrdinalIgnoreCase))
+            detail = await _messageService.GetMessageDetailAsync(id, currentUser.Email);
+        else if (string.Equals(box, "Sendbox", StringComparison.OrdinalIgnoreCase))
+            detail = await _messageService.GetSentMessageDetailAsync(id, currentUser.Email);
+        else
+            detail = await _messageService.GetTrashDetailAsync(id, currentUser.Email);
 
         if (detail == null)
         {
@@ -128,6 +168,10 @@ public class MessageController : Controller
     public async Task<IActionResult> MarkRead(int id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
         var detail = await _messageService.GetMessageDetailAsync(id, currentUser.Email);
 
         if (detail is null)
@@ -143,6 +187,10 @@ public class MessageController : Controller
     public async Task<IActionResult> MarkUnRead(int id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
+
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
         var detail = await _messageService.GetMessageDetailAsync(id, currentUser.Email);
 
         if (detail == null)
@@ -164,6 +212,9 @@ public class MessageController : Controller
 
         var currentUser = await _userManager.GetUserAsync(User);
 
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
         var detail = await _messageService.GetMessageDetailAsync(model.OriginalMessageId, currentUser.Email);
         if (detail is null)
             return RedirectToAction("Page403", "ErrorPages");
@@ -181,6 +232,9 @@ public class MessageController : Controller
             return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id = model.OriginalMessageId });
 
         var currentUser = await _userManager.GetUserAsync(User);
+
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
 
         var detail = await _messageService.GetMessageDetailAsync(model.OriginalMessageId, currentUser.Email);
         if (detail == null)
@@ -201,15 +255,18 @@ public class MessageController : Controller
         return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id = model.OriginalMessageId });
     }
 
-    public async Task<IActionResult> DeleteDraft(int id)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteDrafts(List<int> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
-        var deleted = await _messageService.DeleteDraftAsync(id, currentUser.Email);
+        var deletedCount = await _messageService.DeleteDraftsAsync(ids, currentUser.Email);
 
-        if (!deleted)
-            return RedirectToAction("Page403", "ErrorPages");
+        if (deletedCount == 0)
+            this.SetToastMessage("Silinecek taslak bulunamadı.", ToastType.Error);
+        else
+            this.SetToastMessage($"{deletedCount} taslak silindi.", ToastType.Success);
 
-        this.SetToastMessage("Taslak silindi.", ToastType.Info);
         return RedirectToAction("Draftbox");
     }
 
@@ -229,9 +286,86 @@ public class MessageController : Controller
         var draftId = await _messageService.SaveDraftAsync(
             model.DraftId, currentUser.Email, model.ReceiverEmail, model.Subject, model.MessageDetail);
 
-         
+
         //this.SetToastMessage("Taslak otomatik olarak kaydedildi.", ToastType.Info); TODO
 
         return Json(new { saved = true, draftId });
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteInboxMessages(List<int> ids)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
+        if (ids is null || ids.Count == 0)
+            return RedirectToAction("Inbox");
+
+        var deletedCount = await _messageService.DeleteInboxMessagesAsync(ids, currentUser.Email!);
+
+        if (deletedCount > 0)
+            this.SetToastMessage($"{deletedCount} mesaj çöp kutusuna taşındı.", ToastType.Info);
+
+        return RedirectToAction("Inbox");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSentMessages(List<int> ids)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
+        if (ids is null || ids.Count == 0)
+            return RedirectToAction("Sendbox");
+
+        var deletedCount = await _messageService.DeleteSentMessagesAsync(ids, currentUser.Email!);
+
+        if (deletedCount > 0)
+            this.SetToastMessage($"{deletedCount} mesaj çöp kutusuna taşındı.", ToastType.Info);
+
+        return RedirectToAction("Sendbox");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PermanentlyDelete(List<int> ids)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
+        if (ids is null || ids.Count == 0)
+            return RedirectToAction("Trashbox");
+
+        var deletedCount = await _messageService.PermanentlyDeleteAsync(ids, currentUser.Email!);
+
+        if (deletedCount > 0)
+            this.SetToastMessage($"{deletedCount} öğe kalıcı olarak silindi.", ToastType.Success);
+
+        return RedirectToAction("Trashbox");
+    }
+
+    public async Task<IActionResult> RestoreMessages(List<int> ids)
+    {
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser is null)
+            return RedirectToAction("SignIn", "Login");
+
+        if (ids is null || ids.Count == 0)
+            return RedirectToAction("Trashbox");
+
+        var restoredCount = await _messageService.RestoreAsync(ids, currentUser.Email!);
+
+        if (restoredCount > 0)
+            this.SetToastMessage($"{restoredCount} mesaj geri yüklendi.", ToastType.Success);
+        else
+            this.SetToastMessage("Geri yüklenecek mesaj bulunamadı.", ToastType.Error);
+
+        return RedirectToAction("Trashbox");
+    }
+
 }

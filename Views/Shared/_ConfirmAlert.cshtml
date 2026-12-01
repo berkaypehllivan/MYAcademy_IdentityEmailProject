@@ -1,0 +1,60 @@
+﻿<div class="modal fade" id="confirmDialog" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmDialogTitle">Emin misiniz?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body" id="confirmDialogText">
+                Bu işlem geri alınamaz.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-app btn-app-light" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" class="btn-app btn-app-danger" id="confirmDialogOkBtn">Onayla</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const dialogEl = document.getElementById('confirmDialog');
+        const dialog = new bootstrap.Modal(dialogEl);
+        const titleEl = document.getElementById('confirmDialogTitle');
+        const textEl = document.getElementById('confirmDialogText');
+        const okBtn = document.getElementById('confirmDialogOkBtn');
+
+        let pendingForm = null;
+
+        // Dışarıdan çağrılabilen genel fonksiyon: herhangi bir form + özel başlık/metin + buton rengi
+        window.confirmAndSubmit = function (form, options) {
+            options = options || {};
+            pendingForm = form;
+            titleEl.textContent = options.title || 'Emin misiniz?';
+            textEl.textContent = options.text || 'Bu işlem geri alınamaz.';
+            okBtn.textContent = options.confirmLabel || 'Evet, Onayla';
+            okBtn.classList.toggle('btn-app-danger', options.danger !== false);
+            dialog.show();
+        };
+
+        okBtn.addEventListener('click', function () {
+            const form = pendingForm;
+            dialog.hide();
+            pendingForm = null;
+            if (form) form.submit();
+        });
+
+        // data-confirm attribute'u olan HER form, otomatik olarak bu dialog'u tetikler
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (form.matches && form.matches('[data-confirm]') && !form.dataset.confirmed) {
+                e.preventDefault();
+                window.confirmAndSubmit(form, {
+                    title: form.dataset.confirmTitle,
+                    text: form.dataset.confirm,
+                    confirmLabel: form.dataset.confirmLabel
+                });
+            }
+        }, true);
+    })();
+</script>

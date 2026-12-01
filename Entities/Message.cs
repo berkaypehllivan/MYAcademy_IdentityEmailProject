@@ -11,7 +11,10 @@ public class Message
     public bool IsRead { get; set; } = false;
     public bool IsDraft { get; set; } = false;
     public bool IsStarred { get; set; } = false;
-    public bool IsDeleted { get; set; } = false;
+    public bool DeletedBySender { get; set; } = false;
+    public bool DeletedByReceiver { get; set; } = false;
+    public bool PurgedBySender { get; set; } = false;
+    public bool PurgedByReceiver { get; set; } = false;
     public int CategoryId { get; set; }
     public Category Category { get; set; }
 }
