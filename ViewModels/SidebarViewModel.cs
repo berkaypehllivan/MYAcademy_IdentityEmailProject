@@ -1,6 +1,7 @@
 public class SidebarViewModel
 {
     public int UnreadInboxCount { get; set; }
+    public int SentCount { get; set; }
     public int DraftCount { get; set; }
     public int StarredCount { get; set; }
     public int TrashCount { get; set; }

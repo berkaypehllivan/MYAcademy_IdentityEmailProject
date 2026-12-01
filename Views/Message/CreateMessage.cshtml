@@ -17,6 +17,7 @@
     </div>
 
     <form asp-action="CreateMessage" method="post" id="composeForm" autocomplete="off">
+        <input type="hidden" asp-for="DraftId" />
         <section class="inbox-panel compose-panel">
 
             <div asp-validation-summary="ModelOnly" class="compose-validation-summary"></div>

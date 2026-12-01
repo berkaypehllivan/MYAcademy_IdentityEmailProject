@@ -1,4 +1,4 @@
-﻿namespace MYAcademy_IdentityEmailProject.Models;
+﻿namespace MYAcademy_IdentityEmailProject.ViewModels;
 
 public class InboxMessageViewModel
 {
@@ -11,5 +11,6 @@ public class InboxMessageViewModel
     public string MessageDetail { get; set; }
     public DateTime SendDate { get; set; }
     public bool IsRead { get; set; }
+    public bool IsStarred { get; set; }
     public string? CategoryName { get; set; }
 }

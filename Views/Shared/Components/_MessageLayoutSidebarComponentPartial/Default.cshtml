@@ -63,6 +63,10 @@
             <li>
                 <a asp-controller="Message" asp-action="Sendbox" class="sidebar-link @ActiveIf("Message", "Sendbox")">
                     <i class="bi bi-send"></i>Gönderilenler
+                    @if (Model.SentCount > 0)
+                    {
+                        <span class="sidebar-count">@Model.SentCount</span>
+                    }
                 </a>
             </li>
             <li>

@@ -150,11 +150,16 @@
                     var hasSubject = !string.IsNullOrWhiteSpace(item.Subject);
 
                     <li class="mail-item" data-id="@item.DraftId"
-                        data-href="@Url.Action("CreateMessage", new { id = item.DraftId })">
+                        data-href="@Url.Action("CreateMessage", new { id = item.DraftId })"
+                        data-starred="@(item.IsStarred ? "true" : "false")">
                         <label class="mail-select">
                             <input class="form-check-input mail-check" type="checkbox" value="@item.DraftId"
                                    aria-label="Taslağı seç">
                         </label>
+                        <button type="button" class="mail-star" data-id="@item.DraftId" aria-label="Yıldızla"
+                                data-bs-toggle="tooltip" data-bs-title="Yıldızla">
+                            <i class="bi @(item.IsStarred ? "bi-star-fill" : "bi-star")"></i>
+                        </button>
 
                         @if (hasRecipient)
                         {
@@ -197,7 +202,7 @@
                 <i class="bi bi-file-earmark-text"></i>
                 <strong>Kayıtlı taslak bulunmuyor</strong>
                 <span>@(totalCount == 0 ? "Yeni bir mesaj oluştururken yarıda bıraktığınız yazışmalar burada saklanır." :
-                                                        "Seçili filtre veya aramayla eşleşen bir taslak yok.")</span>
+                                                                                                "Seçili filtre veya aramayla eşleşen bir taslak yok.")</span>
                 </div>
 
                 <div class="inbox-footer">
@@ -241,6 +246,27 @@
                     updateSelectionUi();
                 });
 
+                document.querySelectorAll('.mail-star').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+
+                        const id = this.dataset.id;
+                        const item = this.closest('.mail-item');
+                        const icon = this.querySelector('i');
+                        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+                        const formData = new FormData();
+                        formData.append('id', id);
+                        if (token) formData.append('__RequestVerificationToken', token);
+
+                        fetch('/Message/ToggleStar', { method: 'POST', body: formData })
+                            .then(res => res.json())
+                            .then(data => {
+                                item.dataset.starred = data.isStarred ? 'true' : 'false';
+                                icon.className = data.isStarred ? 'bi bi-star-fill' : 'bi bi-star';
+                            });
+                    });
+                });
                 deleteBtn?.addEventListener('click', function () {
                     const selectedIds = getSelectedIds();
                     if (selectedIds.length === 0) return;
