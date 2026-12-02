@@ -1,10 +1,10 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace MYAcademy_IdentityEmailProject.Models;
+namespace MYAcademy_IdentityEmailProject.ViewModels;
 
 public class ReplyMessageViewModel
 {
-    public int OriginalMessageId { get; set; }
+    public Guid OriginalMessageId { get; set; }
 
     [Required(ErrorMessage = "Yanıt içeriği boş olamaz.")]
     public string Body { get; set; }

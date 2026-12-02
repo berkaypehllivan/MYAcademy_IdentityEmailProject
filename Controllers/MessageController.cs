@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using MYAcademy_IdentityEmailProject.Context;
 using MYAcademy_IdentityEmailProject.Entities;
 using MYAcademy_IdentityEmailProject.Extensions;
-using MYAcademy_IdentityEmailProject.Models;
 using MYAcademy_IdentityEmailProject.Services;
 using MYAcademy_IdentityEmailProject.ViewModels;
 
@@ -88,7 +87,7 @@ public class MessageController : Controller
         return View(starredMessages);
     }
 
-    public async Task<IActionResult> CreateMessage(int? id)
+    public async Task<IActionResult> CreateMessage(Guid? id)
     {
         if (id.HasValue)
         {
@@ -155,8 +154,8 @@ public class MessageController : Controller
         return RedirectToAction("Sendbox");
     }
 
-    [HttpGet("Message/{box:regex(^(Inbox|Sendbox|Trashbox|Starredbox)$)}/MessageDetail/{id:int}", Name = "MessageDetailByBox")]
-    public async Task<IActionResult> MessageDetail(string box, int id)
+    [HttpGet("Message/{box:regex(^(Inbox|Sendbox|Trashbox|Starredbox)$)}/MessageDetail/{id:guid}", Name = "MessageDetailByBox")]
+    public async Task<IActionResult> MessageDetail(string box, Guid id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
 
@@ -181,40 +180,30 @@ public class MessageController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> MarkRead(int id)
+    public async Task<IActionResult> MarkRead(Guid id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
-
-        if (currentUser is null)
-            return RedirectToAction("SignIn", "Login");
+        if (currentUser is null) return RedirectToAction("SignIn", "Login");
 
         var detail = await _messageService.GetMessageDetailAsync(id, currentUser.Email);
+        if (detail is null) return RedirectToAction("Page403", "ErrorPages");
 
-        if (detail is null)
-            return RedirectToAction("Page403", "ErrorPages");
-
-        await _messageService.MarkAsReadAsync(id);
+        await _messageService.MarkAsReadAsync(id, currentUser.Email);
         this.SetToastMessage("Mesaj okundu olarak işaretlendi.", ToastType.Info);
 
         return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id });
     }
 
     [HttpPost]
-    public async Task<IActionResult> MarkUnRead(int id)
+    public async Task<IActionResult> MarkUnRead(Guid id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
-
-        if (currentUser is null)
-            return RedirectToAction("SignIn", "Login");
+        if (currentUser is null) return RedirectToAction("SignIn", "Login");
 
         var detail = await _messageService.GetMessageDetailAsync(id, currentUser.Email);
+        if (detail is null) return RedirectToAction("Page403", "ErrorPages");
 
-        if (detail == null)
-        {
-            return RedirectToAction("Page403", "ErrorPages");
-        }
-
-        await _messageService.MarkAsUnreadAsync(id);
+        await _messageService.MarkAsUnreadAsync(id, currentUser.Email);
         this.SetToastMessage("Mesaj okunmadı olarak işaretlendi.", ToastType.Info);
 
         return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id });
@@ -245,35 +234,32 @@ public class MessageController : Controller
     public async Task<IActionResult> Forward(ForwardMessageViewModel model)
     {
         if (!ModelState.IsValid)
-            return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id = model.OriginalMessageId });
+            return RedirectToRoute("MessageDetailByBox", new { box = model.Box, id = model.OriginalMessageId });
 
         var currentUser = await _userManager.GetUserAsync(User);
 
         if (currentUser is null)
             return RedirectToAction("SignIn", "Login");
 
-        var detail = await _messageService.GetMessageDetailAsync(model.OriginalMessageId, currentUser.Email);
-        if (detail == null)
-        {
+        var canAccess = await _messageService.CanAccessMessageAsync(model.OriginalMessageId, currentUser.Email);
+        if (!canAccess)
             return RedirectToAction("Page403", "ErrorPages");
-        }
-
 
         if (string.Equals(model.To, currentUser.Email, StringComparison.OrdinalIgnoreCase))
         {
             this.SetToastMessage("Kendinize mesaj iletemezsiniz.", ToastType.Error);
-            return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id = model.OriginalMessageId });
+            return RedirectToRoute("MessageDetailByBox", new { box = model.Box, id = model.OriginalMessageId });
         }
 
         await _messageService.ForwardAsync(model.OriginalMessageId, currentUser.Email, model.To, model.Note);
         this.SetToastMessage($"{model.To} adresine iletildi.", ToastType.Success);
 
-        return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id = model.OriginalMessageId });
+        return RedirectToRoute("MessageDetailByBox", new { box = model.Box, id = model.OriginalMessageId });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteDrafts(List<int> ids)
+    public async Task<IActionResult> DeleteDrafts(List<Guid> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
         var deletedCount = await _messageService.DeleteDraftsAsync(ids, currentUser.Email);
@@ -288,7 +274,7 @@ public class MessageController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteInboxMessages(List<int> ids)
+    public async Task<IActionResult> DeleteInboxMessages(List<Guid> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser is null)
@@ -307,7 +293,7 @@ public class MessageController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteSentMessages(List<int> ids)
+    public async Task<IActionResult> DeleteSentMessages(List<Guid> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser is null)
@@ -326,7 +312,7 @@ public class MessageController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> PermanentlyDelete(List<int> ids)
+    public async Task<IActionResult> PermanentlyDelete(List<Guid> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser is null)
@@ -343,7 +329,7 @@ public class MessageController : Controller
         return RedirectToAction("Trashbox");
     }
 
-    public async Task<IActionResult> RestoreMessages(List<int> ids)
+    public async Task<IActionResult> RestoreMessages(List<Guid> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser is null)
@@ -364,7 +350,7 @@ public class MessageController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnstarMessages(List<int> ids)
+    public async Task<IActionResult> UnstarMessages(List<Guid> ids)
     {
         var currentUser = await _userManager.GetUserAsync(User);
         if (currentUser is null)
@@ -383,11 +369,10 @@ public class MessageController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleStar(int id)
+    public async Task<IActionResult> ToggleStar(Guid id)
     {
         var currentUser = await _userManager.GetUserAsync(User);
-        if (currentUser is null)
-            return Unauthorized();
+        if (currentUser is null) return Unauthorized();
 
         var isStarred = await _messageService.ToggleStarAsync(id, currentUser.Email!);
         return Json(new { isStarred });

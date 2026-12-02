@@ -181,6 +181,7 @@
                 <div class="modal-content">
                     <form asp-action="Forward" method="post">
                         <input type="hidden" name="OriginalMessageId" value="@Model.MessageId" />
+                        <input type="hidden" name="Box" value="@ViewBag.SourceBox" />
                         <div class="modal-header">
                             <h5 class="modal-title">Mesajı İlet</h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>

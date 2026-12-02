@@ -2,7 +2,7 @@
 
 public class InboxMessageViewModel
 {
-    public int MessageId { get; set; }
+    public Guid MessageId { get; set; }
     public string SenderFullName { get; set; }
     public string SenderEmail { get; set; }
     public string SenderInitials { get; set; }

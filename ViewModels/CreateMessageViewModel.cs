@@ -4,7 +4,7 @@ namespace MYAcademy_IdentityEmailProject.ViewModels;
 
 public class CreateMessageViewModel
 {
-    public int? DraftId { get; set; }
+    public Guid? DraftId { get; set; }
 
     [Required(ErrorMessage = "Alıcı e-posta adresi zorunludur.")]
     [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]

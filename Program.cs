@@ -43,8 +43,15 @@ builder.Services.AddScoped<IMessageService, MessageService>();
 
 var app = builder.Build();
 
-app.UseExceptionHandler("/ErrorPages/Page500");
-
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseExceptionHandler("/ErrorPages/Page500");
+    app.UseHsts();
+}
 
 app.UseHttpsRedirection();
 
