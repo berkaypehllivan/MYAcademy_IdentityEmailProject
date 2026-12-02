@@ -12,8 +12,6 @@
     var currentQuery = Context.Request.Query["q"].ToString();
 
     var totalCount = allMessages.Count;
-    var unreadCount = allMessages.Count(x => !x.IsRead);
-    var readCount = totalCount - unreadCount;
 
     var categories = allMessages
         .Where(m => !string.IsNullOrWhiteSpace(m.CategoryName))
@@ -23,8 +21,6 @@
 
     var filteredMessages = currentFilter switch
     {
-        "unread" => allMessages.Where(x => !x.IsRead).ToList(),
-        "read" => allMessages.Where(x => x.IsRead).ToList(),
         var f when f.StartsWith("cat:") => allMessages
             .Where(x => string.Equals(x.CategoryName?.Trim(), f.Substring(4), StringComparison.OrdinalIgnoreCase))
             .ToList(),
@@ -108,14 +104,6 @@
                class="inbox-filter @(currentFilter == "all" ? "active" : "")">
                 Tümü <span class="filter-count">@totalCount</span>
             </a>
-            <a asp-action="Sendbox" asp-route-filter="unread" asp-route-q="@currentQuery"
-               class="inbox-filter @(currentFilter == "unread" ? "active" : "")">
-                Okunmamış <span class="filter-count">@unreadCount</span>
-            </a>
-            <a asp-action="Sendbox" asp-route-filter="read" asp-route-q="@currentQuery"
-               class="inbox-filter @(currentFilter == "read" ? "active" : "")">
-                Okundu <span class="filter-count">@readCount</span>
-            </a>
         </div>
 
         <form method="get" asp-action="Sendbox" class="inbox-search">
@@ -162,7 +150,7 @@
 
                 <li class="mail-item" data-id="@mail.MessageId"
                     data-href="@Url.RouteUrl("MessageDetailByBox", new { box = "Sendbox", id = mail.MessageId })"
-                    data-read="@(mail.IsRead ? "true" : "false")" data-starred="@(mail.IsStarred ? "true" : "false")">
+                    data-starred="@(mail.IsStarred ? "true" : "false")">
                     <label class="mail-select">
                         <input class="form-check-input mail-check" type="checkbox" value="@mail.MessageId"
                                aria-label="Mesajı seç">
@@ -184,16 +172,6 @@
                         @if (!string.IsNullOrEmpty(categoryName))
                         {
                             <span class="mail-label @LabelClass(categoryName)">@categoryName</span>
-                        }
-                        @if (mail.IsRead)
-                        {
-                            <i class="bi bi-check2-all text-primary" data-bs-toggle="tooltip" data-bs-title="Alıcı okudu"
-                               aria-label="Alıcı okudu"></i>
-                        }
-                        else
-                        {
-                            <i class="bi bi-check2 text-muted" data-bs-toggle="tooltip" data-bs-title="Henüz okunmadı"
-                               aria-label="Henüz okunmadı"></i>
                         }
                         <time class="mail-date" datetime="@mail.SendDate.ToString("s")"
                               title="@mail.SendDate.ToString("dd MMMM yyyy HH:mm", tr)">@FormatDate(mail.SendDate)</time>

@@ -2,7 +2,7 @@
 
 public class TrashItemViewModel
 {
-    public int MessageId { get; set; }
+    public Guid MessageId { get; set; }
     public string Category { get; set; } = string.Empty;
     public string CounterpartEmail { get; set; } = string.Empty;
     public string CounterpartFullName { get; set; } = string.Empty;
