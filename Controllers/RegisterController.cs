@@ -122,7 +122,7 @@ public class RegisterController : Controller
         await _userManager.UpdateAsync(appUser);
 
         await _signInManager.SignInAsync(appUser, isPersistent: false);
-        return RedirectToAction("Inbox", "Message");
+        return RedirectToAction("Inbox", "Inbox");
     }
 
     [HttpPost]

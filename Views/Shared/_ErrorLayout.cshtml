@@ -1,5 +1,6 @@
 ﻿<!DOCTYPE html>
 <html lang="tr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,14 +15,17 @@
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/error.css" asp-append-version="true" />
 </head>
+
 <body>
     <div class="error-page">
-        <a asp-controller="Message" asp-action="Inbox" class="brand" aria-label="Postane ana sayfa">
+        <a asp-controller="Inbox" asp-action="Inbox" class="brand" aria-label="Postane ana sayfa">
             <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
                 <rect width="32" height="32" rx="8" style="fill: var(--primary);" />
                 <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
-                <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="24.5" cy="9.5" r="3.5" style="fill: var(--primary-soft); stroke: var(--primary-strong);" stroke-width="1.5" />
+                <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="24.5" cy="9.5" r="3.5" style="fill: var(--primary-soft); stroke: var(--primary-strong);"
+                        stroke-width="1.5" />
             </svg>
             <span class="brand-name">
                 Postane
@@ -37,20 +41,21 @@
     </div>
 
     <script>
-        const backButton = document.getElementById('backButton');
-        if (backButton) {
-            if (window.history.length > 1) {
-                backButton.addEventListener('click', () => window.history.back());
-            } else {
-                backButton.hidden = true;
+            const backButton = document.getElementById('backButton');
+            if (backButton) {
+                if (window.history.length > 1) {
+                    backButton.addEventListener('click', () => window.history.back());
+                } else {
+                    backButton.hidden = true;
+                }
             }
-        }
 
-        const reloadButton = document.getElementById('reloadButton');
-        if (reloadButton) {
-            reloadButton.addEventListener('click', () => window.location.reload());
-        }
+            const reloadButton = document.getElementById('reloadButton');
+            if (reloadButton) {
+                reloadButton.addEventListener('click', () => window.location.reload());
+            }
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
+
 </html>

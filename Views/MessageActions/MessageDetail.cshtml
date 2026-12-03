@@ -10,7 +10,7 @@
     var initials = parts.Length >= 2
         ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant()
         : (parts.Length == 1 ? parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpperInvariant() : "?");
-    var isFromTrash = Model.Box == "Trash";
+    var isFromTrash = Model.Box == "Trashbox";
     var isFromStarred = (ViewBag.SourceBox as string) == "Starredbox";
 }
 
@@ -18,25 +18,25 @@
 
     <!-- Üst Geri Dönüş ve Aksiyon Çubuğu -->
     <div class="message-detail-topbar">
-        <a asp-action="@(isFromStarred ? "Starredbox" : (isFromTrash ? "Trashbox" : (isFromSendbox ? "Sendbox" : "Inbox")))"
+        <a asp-controller="@(isFromStarred ? "Starredbox" : (isFromTrash ? "Trashbox" : (isFromSendbox ? "Sendbox" : "Inbox")))"
+           asp-action="@(isFromStarred ? "Starredbox" : (isFromTrash ? "Trashbox" : (isFromSendbox ? "Sendbox" : "Inbox")))"
            class="message-back-btn">
             <i class="bi bi-arrow-left"></i>
             @(isFromStarred ? "Yıldızlı Mesajlara Dön" : (isFromTrash ? "Çöp Kutusuna Dön" : (isFromSendbox ?
-      "Gönderilenlere Dön" : "Gelen Kutusuna Dön")))
+                 "Gönderilenlere Dön" : "Gelen Kutusuna Dön")))
         </a>
-
         @if (isFromTrash)
         {
             <div class="message-toolbar ms-auto">
-                <form asp-action="RestoreMessages" method="post" class="d-inline">
+                <form asp-controller="Trashbox" asp-action="RestoreMessages" method="post" class="d-inline">
                     <input type="hidden" name="ids" value="@Model.MessageId" />
                     <button type="submit" class="btn-toolbar-action is-primary">
                         <i class="bi bi-arrow-counterclockwise"></i>
                         Geri Yükle
                     </button>
                 </form>
-                <form asp-action="PermanentlyDelete" method="post" class="d-inline" id="permanentDeleteForm">
-                    <input type="hidden" name="ids" value="@Model.MessageId" />
+                <form asp-controller="Trashbox" asp-action="PermanentlyDelete" method="post" class="d-inline"
+                      id="permanentDeleteForm"> <input type="hidden" name="ids" value="@Model.MessageId" />
                     <button type="button" class="btn-toolbar-action" id="permanentDeleteBtn">
                         <i class="bi bi-trash3"></i>
                         Kalıcı Olarak Sil
@@ -189,7 +189,7 @@
                         <div class="modal-body">
                             <div class="message-field">
                                 <label for="forwardTo">Kime</label>
-                                <input type="email" id="forwardTo" name="To" placeholder="ad.soyad@sirket.com" required>
+                                <input type="email" id="forwardTo" name="To" placeholder="ad.soyad@sirket.com" required autocomplete="off">
                             </div>
                             <div class="message-field">
                                 <label for="forwardNote">Not ekleyin (opsiyonel)</label>
@@ -211,11 +211,14 @@
             </div>
         </div>
 
-        <form asp-action="@(isFromSendbox ? "DeleteSentMessages" : "DeleteInboxMessages")" method="post"
+        <form asp-controller="@(isFromSendbox ? "Sendbox" : "Inbox")"
+              asp-action="@(isFromSendbox ? "DeleteSentMessages" : "DeleteInboxMessages")" method="post"
               id="deleteMessageForm" style="display:none;">
             <input type="hidden" name="ids" value="@Model.MessageId" />
         </form>
     
+        <script src="~/js/recipient-autocomplete.js"></script>
+            
         <script>
                 (function () {
                     const replyComposer = document.getElementById('replyComposer');
@@ -263,4 +266,10 @@
                     replyBottomBtn?.addEventListener('click', openReplyComposer);
                     replyCancelBtn?.addEventListener('click', closeReplyComposer);
                 })();
+                
+
+                initRecipientAutocomplete(
+                    document.getElementById('forwardTo'),
+                    '@Url.Action("SearchRecipients", "MessageActions")'
+                );
         </script>

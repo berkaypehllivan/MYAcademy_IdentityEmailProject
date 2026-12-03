@@ -10,9 +10,10 @@
 <main class="inbox-container">
 
     <div class="message-detail-topbar">
-        <a asp-action="@(isEditingDraft ? "Draftbox" : "Sendbox")" class="message-back-btn">
+        <a asp-controller="@(isEditingDraft ? "Draftbox" : "Inbox")"
+           asp-action="@(isEditingDraft ? "Draftbox" : "Inbox")" class="message-back-btn">
             <i class="bi bi-arrow-left"></i>
-            @(isEditingDraft ? "Taslaklara Dön" : "Gönderilenlere Dön")
+            @(isEditingDraft ? "Taslaklara Dön" : "Gelen Kutusuna Dön")
         </a>
     </div>
 
@@ -34,8 +35,10 @@
             <!-- Alıcı -->
             <div class="compose-field">
                 <label asp-for="ReceiverEmail">Kime</label>
-                <input asp-for="ReceiverEmail" type="email" required placeholder="ad.soyad@sirket.com"
-                       aria-label="Alıcı e-posta adresi" autofocus>
+                <div class="recipient-input-wrap">
+                    <input asp-for="ReceiverEmail" type="email" required placeholder="ad.soyad@sirket.com"
+                           aria-label="Alıcı e-posta adresi" autofocus autocomplete="off">
+                </div>
                 <i class="bi bi-person field-icon"></i>
             </div>
             <span asp-validation-for="ReceiverEmail" class="compose-error"></span>
@@ -66,7 +69,7 @@
                     <i class="bi bi-save2"></i> Taslağı Kaydet
                 </button>
 
-                <a asp-action="Inbox" class="icon-btn" id="discardBtn" data-bs-toggle="tooltip"
+                <a asp-controller="Inbox" asp-action="Inbox" class="icon-btn" id="discardBtn" data-bs-toggle="tooltip"
                    data-bs-title="Taslağı Sil ve Vazgeç" aria-label="Vazgeç">
                     <i class="bi bi-trash3"></i>
                 </a>
@@ -81,6 +84,14 @@
         </section>
     </form>
 </main>
+
+<script src="~/js/recipient-autocomplete.js"></script>
+<script>
+    initRecipientAutocomplete(
+        document.querySelector('[name="ReceiverEmail"]'),
+        '@Url.Action("SearchRecipients", "MessageActions")'
+    );
+</script>
 
 <script>
     (function () {
@@ -123,24 +134,6 @@
             [...form.querySelectorAll('input[type=email], input[type=text], textarea')]
                 .some(el => el.value.trim() !== '');
 
-        // Uygulama içi gezinme: önce kaydet, sonra git
-        async function autoSaveAndNavigate(targetUrl) {
-            submitting = true;
-
-            if (isDirty()) {
-                try {
-                    await fetch('/Message/AutoSaveDraft', {
-                        method: 'POST',
-                        body: new FormData(form)
-                    });
-                } catch {
-                    // Sessizce yut — navigasyonu engelleme
-                }
-            }
-
-            window.location.href = targetUrl;
-        }
-
         backLink?.addEventListener('click', (e) => {
             if (!isDirty()) return; // kaydedecek bir şey yok, normal navigasyona izin ver
             e.preventDefault();
@@ -154,18 +147,5 @@
                 return;
             }
             submitting = true;
-        });
-
-        // Sekme kapatma / sayfa yenileme: native uyarı YOK, arka planda sessiz kayıt
-        window.addEventListener('beforeunload', () => {
-            if (!submitting && isDirty()) {
-                navigator.sendBeacon('/Message/AutoSaveDraft', new FormData(form));
-                // TODO: Kullanıcı sekmeyi kapatırken/yenilerken taslağın otomatik
-                // kaydedildiğini şu an göremiyor (TempData toast'ı bir sonraki sayfa
-                // yüklemesini bekliyor, ama o an sayfa zaten kapanıyor). İleride
-                // Notification API veya kayıt başarılı olduğunda görünecek kalıcı
-                // bir "son kaydedilme zamanı" göstergesi eklenebilir.
-            }
-        });
-    })();
+        })();
 </script>
