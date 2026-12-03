@@ -1113,22 +1113,36 @@ body.sidebar-collapsed .app-main {
   }
 
   .mail-meta {
-    grid-template-columns: auto auto;
-    column-gap: 8px;
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0;
   }
 
   .mail-label {
-    display: none;
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+
+  .mail-date {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
   }
 
   .mail-attachment {
     grid-column: 1;
     font-size: 13px;
-  }
-
-  .mail-date {
-    grid-column: 2;
-    min-width: 40px;
   }
 
   .inbox-footer {
@@ -1326,6 +1340,15 @@ body.sidebar-collapsed .app-main {
   color: var(--text-2);
   font-weight: 500;
 }
+.recipient-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.recipient-input-wrap input {
+  width: 100%;
+}
 
 .message-date-badge {
   flex-shrink: 0;
@@ -1521,6 +1544,7 @@ body.sidebar-collapsed .app-main {
 /* İletme Modalı */
 .message-field {
   margin-bottom: 16px;
+  position: relative;
 }
 
 .message-field label {
@@ -1920,4 +1944,63 @@ body.sidebar-collapsed .app-main {
 .trash-notice-bar i {
   color: #d97706;
   margin-right: 6px;
+}
+
+.recipient-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1000;
+  width: max-content;
+  min-width: 280px;
+  max-width: 360px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  margin-top: 4px;
+}
+
+.recipient-suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.recipient-suggestion-item:hover,
+.recipient-suggestion-item.is-active {
+  background: var(--primary-soft);
+}
+
+.recipient-suggestion-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.recipient-suggestion-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.recipient-suggestion-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.recipient-suggestion-email {
+  color: var(--text-muted);
+  font-size: 12px;
 }

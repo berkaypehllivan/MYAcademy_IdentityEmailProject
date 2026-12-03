@@ -11,6 +11,35 @@ public class EmailContext : IdentityDbContext<AppUser>
         optionsBuilder.UseSqlServer("Server=.\\SQLEXPRESS;initial catalog=IdentityEmailDbNight;integrated security=true;trust server certificate=true");
     }
 
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Message>(b =>
+        {
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id).ValueGeneratedOnAdd();
+        });
+
+        modelBuilder.Entity<MessageUserState>(b =>
+        {
+            b.HasKey(s => s.Id);
+
+            b.HasIndex(s => new { s.MessageId, s.AppUserId }).IsUnique();
+
+            b.HasOne(s => s.Message)
+            .WithMany(m => m.UserStates)
+            .HasForeignKey(s => s.MessageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(s => s.AppUser)
+            .WithMany()
+            .HasForeignKey(s => s.AppUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
     public DbSet<Category> Categories { get; set; }
     public DbSet<Message> Messages { get; set; }
+    public DbSet<MessageUserState> MessageUserStates { get; set; }
 }

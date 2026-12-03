@@ -2,7 +2,7 @@
 
 public class DraftMessageViewModel
 {
-    public int DraftId { get; set; }
+    public Guid DraftId { get; set; }
     public string? ReceiverEmail { get; set; }
     public string Subject { get; set; }
     public string MessageDetail { get; set; }

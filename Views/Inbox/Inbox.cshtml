@@ -1,4 +1,6 @@
-﻿@model List<InboxMessageViewModel>
+﻿@using MYAcademy_IdentityEmailProject.ViewModels
+
+@model List<InboxMessageViewModel>
 
 @{
     ViewData["Title"] = "Gelen Kutusu";
@@ -147,11 +149,15 @@
                         {
                             <li class="mail-item" data-id="@mail.MessageId"
                                 data-href="@Url.RouteUrl("MessageDetailByBox", new { box = "Inbox", id = mail.MessageId })"
-                                data-read="@(mail.IsRead ? "true" : "false")">
+                                data-read="@(mail.IsRead ? "true" : "false")" data-starred="@(mail.IsStarred ? "true" : "false")">
                                 <label class="mail-select">
                                     <input class="form-check-input mail-check" type="checkbox" value="@mail.MessageId"
                                            aria-label="Mesajı seç">
                                 </label>
+                                <button type="button" class="mail-star" data-id="@mail.MessageId" aria-label="Yıldızla"
+                                        data-bs-toggle="tooltip" data-bs-title="Yıldızla">
+                                    <i class="bi @(mail.IsStarred ? "bi-star-fill" : "bi-star")"></i>
+                                </button>
                                 <span class="mail-avatar @AvatarClass(mail.SenderEmail)">@Initials(mail.SenderFullName)</span>
                                 <span class="mail-sender" title="@mail.SenderEmail">@mail.SenderFullName</span>
                                 <a asp-route="MessageDetailByBox" asp-route-box="Inbox" asp-route-id="@mail.MessageId"
@@ -216,6 +222,35 @@
                     selectAllCheckbox?.addEventListener('change', function () {
                         getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
                         updateSelectionUi();
+                    });
+
+                    document.querySelectorAll('.mail-item').forEach(function (item) {
+                        item.addEventListener('click', function (e) {
+                            if (e.target.closest('.mail-select') || e.target.closest('.mail-check') || e.target.closest('.mail-star')) return;
+                            window.location.href = this.dataset.href;
+                        });
+                    });
+
+                    document.querySelectorAll('.mail-star').forEach(function (btn) {
+                        btn.addEventListener('click', function (e) {
+                            e.stopPropagation();
+
+                            const id = this.dataset.id;
+                            const item = this.closest('.mail-item');
+                            const icon = this.querySelector('i');
+                            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+                            const formData = new FormData();
+                            formData.append('id', id);
+                            if (token) formData.append('__RequestVerificationToken', token);
+
+                            fetch('/MessageActions/ToggleStar', { method: 'POST', body: formData })
+                                .then(res => res.json())
+                                .then(data => {
+                                    item.dataset.starred = data.isStarred ? 'true' : 'false';
+                                    icon.className = data.isStarred ? 'bi bi-star-fill' : 'bi bi-star';
+                                });
+                        });
                     });
 
                     deleteBtn?.addEventListener('click', function () {

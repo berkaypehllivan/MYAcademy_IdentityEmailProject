@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Mvc.Authorization;
 using MYAcademy_IdentityEmailProject.Context;
 using MYAcademy_IdentityEmailProject.Entities;
 using MYAcademy_IdentityEmailProject.Services;
+using MYAcademy_IdentityEmailProject.Services.Abstract;
+using MYAcademy_IdentityEmailProject.Services.Concrete;
+using MYAcademy_IdentityEmailProject.Services.Shared;
 using MYAcademy_IdentityEmailProject.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -39,12 +42,28 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<IEmailService, EmailService>();
-builder.Services.AddScoped<IMessageService, MessageService>();
+
+builder.Services.AddScoped<MessageStateHelper>();
+builder.Services.AddScoped<MessageCounterpartHelper>();
+
+builder.Services.AddScoped<IInboxService, InboxService>();
+builder.Services.AddScoped<ISendboxService, SendboxService>();
+builder.Services.AddScoped<ITrashboxService, TrashboxService>();
+builder.Services.AddScoped<IStarredboxService, StarredboxService>();
+builder.Services.AddScoped<IDraftboxService, DraftboxService>();
+builder.Services.AddScoped<IMessageActionsService, MessageActionsService>();
 
 var app = builder.Build();
 
-app.UseExceptionHandler("/ErrorPages/Page500");
-
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseExceptionHandler("/ErrorPages/Page500");
+    app.UseHsts();
+}
 
 app.UseHttpsRedirection();
 

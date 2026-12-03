@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MYAcademy_IdentityEmailProject.Context;
 using MYAcademy_IdentityEmailProject.Entities;
+using MYAcademy_IdentityEmailProject.Entities.Enums;
 
 namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewComponents;
 
@@ -20,40 +21,42 @@ public class _MessageLayoutSidebarComponentPartial : ViewComponent
     public async Task<IViewComponentResult> InvokeAsync()
     {
         var user = await _userManager.GetUserAsync(HttpContext.User);
-        if (user == null)
+        if (user is null)
             return View(new SidebarViewModel());
 
         var userEmail = user.Email;
+        var userId = user.Id;
 
         var model = new SidebarViewModel
         {
-            UnreadInboxCount = await _context.Messages
-            .CountAsync(x => x.ReceiverEmail == userEmail && !x.IsDraft && !x.DeletedByReceiver && !x.IsRead),
+            UnreadInboxCount = await _context.MessageUserStates
+                .CountAsync(s => s.AppUserId == userId && !s.IsDeleted && !s.IsRead
+                    && s.Message.ReceiverEmail == userEmail && s.Message.Status == MessageStatus.Sent),
+
+            SentCount = await _context.MessageUserStates
+                .CountAsync(s => s.AppUserId == userId && !s.IsDeleted
+                    && s.Message.SenderEmail == userEmail && s.Message.Status == MessageStatus.Sent),
 
             DraftCount = await _context.Messages
-            .CountAsync(x => x.SenderEmail == userEmail && x.IsDraft && !x.DeletedBySender),
+                .CountAsync(m => m.SenderEmail == userEmail && m.Status == MessageStatus.Draft),
 
-            StarredCount = await _context.Messages
-            .CountAsync(x => x.IsStarred && !x.IsDraft &&
-            ((x.ReceiverEmail == userEmail && !x.DeletedByReceiver) ||
-            (x.SenderEmail == userEmail && !x.DeletedBySender))),
+            StarredCount = await _context.MessageUserStates
+                .CountAsync(s => s.AppUserId == userId && s.IsStarred && !s.IsDeleted),
 
-            TrashCount = await _context.Messages
-            .CountAsync(x =>
-            (x.SenderEmail == userEmail && x.DeletedBySender && !x.PurgedBySender) ||
-            (!x.IsDraft && x.ReceiverEmail == userEmail && x.DeletedByReceiver && !x.PurgedByReceiver)),
+            TrashCount = await _context.MessageUserStates
+                .CountAsync(s => s.AppUserId == userId && s.IsDeleted),
 
             Categories = await _context.Categories
-            .Select(c => new CategoryItemViewModel
-            {
-                CategoryId = c.CategoryId,
-                CategoryName = c.CategoryName,
-                MessageCount = _context.Messages.Count(m =>
-                m.CategoryId == c.CategoryId &&
-                m.ReceiverEmail == userEmail &&
-                !m.DeletedByReceiver)
-            })
-            .ToListAsync()
+                .Select(c => new CategoryItemViewModel
+                {
+                    CategoryId = c.CategoryId,
+                    CategoryName = c.CategoryName,
+                    MessageCount = _context.MessageUserStates.Count(s =>
+                        s.AppUserId == userId && !s.IsDeleted &&
+                        s.Message.ReceiverEmail == userEmail &&
+                        s.Message.CategoryId == c.CategoryId)
+                })
+                .ToListAsync()
         };
 
         return View(model);

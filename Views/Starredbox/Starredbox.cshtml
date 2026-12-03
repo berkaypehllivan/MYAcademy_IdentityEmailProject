@@ -1,0 +1,296 @@
+﻿@using System.Globalization
+@using MYAcademy_IdentityEmailProject.ViewModels
+@model List<StarredMessageViewModel>
+
+@{
+    ViewData["Title"] = "Yıldızlı Mesajlar";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var tr = new CultureInfo("tr-TR");
+    var allMessages = Model ?? new List<StarredMessageViewModel>();
+    var currentFilter = (ViewBag.CurrentFilter as string) ?? "all";
+    var currentQuery = Context.Request.Query["q"].ToString();
+
+    var totalCount = allMessages.Count;
+    var unreadCount = allMessages.Count(x => x.Box == "Gelen" && !x.IsRead);
+    var inboxCount = allMessages.Count(x => x.Box == "Gelen");
+    var sendboxCount = allMessages.Count(x => x.Box == "Giden");
+    var filteredMessages = currentFilter switch
+    {
+        "unread" => allMessages.Where(x => x.Box == "Gelen" && !x.IsRead).ToList(),
+        "Gelen" => allMessages.Where(x => x.Box == "Gelen").ToList(),
+        "Giden" => allMessages.Where(x => x.Box == "Giden").ToList(),
+        _ => allMessages
+    };
+    var shownCount = filteredMessages.Count;
+}
+
+@functions {
+    private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+    private static readonly string[] AvatarClasses =
+        { "avatar-sage", "avatar-mist", "avatar-sand", "avatar-peach", "avatar-stone", "avatar-rose" };
+
+    public string Initials(string? nameOrEmail)
+    {
+        if (string.IsNullOrWhiteSpace(nameOrEmail)) return "?";
+        var baseText = nameOrEmail.Contains('@') ? nameOrEmail.Split('@')[0] : nameOrEmail;
+        var parts = baseText.Split(new[] { ' ', '.', '_', '-' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return "?";
+        if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper(Tr);
+        return (parts[0][0].ToString() + parts[^1][0]).ToUpper(Tr);
+    }
+
+    public string AvatarClass(string? email)
+    {
+        var sum = (email ?? "").Sum(c => (int)c);
+        return AvatarClasses[sum % AvatarClasses.Length];
+    }
+
+    public string FormatDate(DateTime date)
+    {
+        var today = DateTime.Today;
+        if (date.Date == today) return date.ToString("HH:mm", Tr);
+        if (date.Date == today.AddDays(-1)) return "Dün";
+        if (date.Year == today.Year) return date.ToString("d MMM", Tr);
+        return date.ToString("d MMM yyyy", Tr);
+    }
+
+    public string Preview(string? text, int max = 160)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "";
+        var decoded = System.Net.WebUtility.HtmlDecode(text);
+        var clean = System.Text.RegularExpressions.Regex.Replace(decoded, "<.*?>", " ").Trim();
+        return clean.Length <= max ? clean : clean.Substring(0, max).TrimEnd() + "…";
+    }
+
+    public string LabelClass(string? categoryName) => categoryName?.Trim().ToLower(Tr) switch
+    {
+        "iş" => "label-work",
+        "önemli" => "label-important",
+        "fatura" => "label-invoice",
+        "kişisel" => "label-personal",
+        "destek" => "label-support",
+        _ => "label-work"
+    };
+
+    public string BoxBadgeClass(string? box) => box == "Giden" ? "label-support" : "label-work";
+}
+
+<main class="inbox-container">
+    <div class="inbox-header">
+        <div>
+            <h1 class="inbox-title">
+                Yıldızlı Mesajlar
+                <span class="inbox-stat"><span id="totalCount">@totalCount</span> mesaj</span>
+                @if (unreadCount > 0)
+                {
+                    <span class="inbox-stat is-unread"><span id="unreadCount">@unreadCount</span> okunmamış</span>
+                }
+            </h1>
+            <p class="inbox-subtitle">Önemli olarak işaretlediğiniz gelen ve giden tüm mesajlar.</p>
+        </div>
+
+        <span class="inbox-updated">
+            <i class="bi bi-arrow-repeat me-1"></i>Son eşitleme: bugün @DateTime.Now.ToString("HH:mm", tr)
+        </span>
+    </div>
+
+    <div class="inbox-filter-bar">
+        <div class="inbox-filters" role="tablist">
+            <a asp-action="Starredbox" asp-route-filter="all" asp-route-q="@currentQuery"
+               class="inbox-filter @(currentFilter == "all" ? "active" : "")">
+                Tümü <span class="filter-count">@totalCount</span>
+            </a>
+            <a asp-action="Starredbox" asp-route-filter="unread" asp-route-q="@currentQuery"
+               class="inbox-filter @(currentFilter == "unread" ? "active" : "")">
+                Okunmamış <span class="filter-count">@unreadCount</span>
+            </a>
+            <a asp-action="Starredbox" asp-route-filter="Gelen" asp-route-q="@currentQuery"
+               class="inbox-filter @(currentFilter == "Gelen" ? "active" : "")">
+                Gelen Kutusu <span class="filter-count">@inboxCount</span>
+            </a>
+            <a asp-action="Starredbox" asp-route-filter="Giden" asp-route-q="@currentQuery"
+               class="inbox-filter @(currentFilter == "Giden" ? "active" : "")">
+                Giden Kutusu <span class="filter-count">@sendboxCount</span>
+            </a>
+        </div>
+
+        <form method="get" asp-action="Starredbox" class="inbox-search">
+            @if (currentFilter != "all")
+            {
+                <input type="hidden" name="filter" value="@currentFilter" />
+            }
+            <i class="bi bi-search"></i>
+            <input type="search" name="q" value="@currentQuery" id="starredboxSearch"
+                   placeholder="Yıldızlı mesajlarda ara…" aria-label="Yıldızlı mesajlarda ara">
+        </form>
+    </div>
+
+    <section class="inbox-panel">
+        <div class="inbox-toolbar" id="inboxToolbar">
+            <input class="form-check-input" type="checkbox" id="selectAll" data-bs-toggle="tooltip"
+                   data-bs-title="Tümünü seç" aria-label="Tümünü seç">
+            <span class="toolbar-divider"></span>
+
+            <button type="button" class="icon-btn bulk-action" id="unstarBtn" data-bs-toggle="tooltip"
+                    data-bs-title="Yıldızı Kaldır" aria-label="Yıldızı Kaldır">
+                <i class="bi bi-star"></i>
+            </button>
+
+            <span class="toolbar-divider"></span>
+
+            <a asp-action="Starredbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile"
+               aria-label="Yenile">
+                <i class="bi bi-arrow-clockwise"></i>
+            </a>
+
+            <span class="selection-info" id="selectionInfo"></span>
+
+            <div class="toolbar-pagination">
+                <span id="paginationInfo">@(shownCount == 0 ? "0" : $"1–{shownCount}") / @shownCount</span>
+                <button type="button" class="icon-btn" disabled aria-label="Önceki sayfa">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+                <button type="button" class="icon-btn" disabled aria-label="Sonraki sayfa">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <ul class="mail-list" id="mailList">
+            @foreach (var mail in filteredMessages)
+            {
+                var isSent = mail.Box == "Giden";
+                var isDraft = mail.Box == "Taslak";
+                var detailUrl = isDraft
+                    ? Url.Action("CreateMessage", "Message", new { id = mail.MessageId })
+                    : Url.RouteUrl("MessageDetailByBox", new { box = "Starredbox", id = mail.MessageId });
+
+                var displayParty = !string.IsNullOrWhiteSpace(mail.CounterpartFullName)
+                    ? mail.CounterpartFullName
+                    : mail.CounterpartEmail;
+
+                <li class="mail-item" data-id="@mail.MessageId" data-href="@detailUrl"
+                    data-read="@(mail.IsRead ? "true" : "false")">
+                    <label class="mail-select">
+                        <input class="form-check-input mail-check" type="checkbox" value="@mail.MessageId"
+                               aria-label="Mesajı seç">
+                    </label>
+                    <button type="button" class="mail-star" data-id="@mail.MessageId" aria-label="Yıldızı kaldır"
+                            data-bs-toggle="tooltip" data-bs-title="Yıldızı kaldır">
+                        <i class="bi bi-star-fill"></i>
+                    </button>
+                    <span class="mail-avatar @AvatarClass(mail.CounterpartEmail)">@Initials(displayParty)</span>
+                    <span class="mail-sender text-truncate" title="@mail.CounterpartEmail">
+                        @if (isSent)
+                        {
+                            <span class="text-muted">Kime:</span> 
+                            @displayParty
+                        }
+                        else
+                        {
+                            @displayParty
+                        }
+                    </span>
+
+                    <a href="@detailUrl" class="mail-body">
+                        <span class="mail-subject">@mail.Subject</span>
+                        <span class="mail-preview">@Preview(mail.MessageDetail)</span>
+                    </a>
+
+                    <span class="mail-meta">
+                        <span class="mail-label @BoxBadgeClass(mail.Box)">@mail.Box</span>
+                        @if (!string.IsNullOrEmpty(mail.CategoryName))
+                        {
+                            <span class="mail-label @LabelClass(mail.CategoryName)">@mail.CategoryName</span>
+                        }
+                        <time class="mail-date" datetime="@mail.SendDate.ToString("s")"
+                              title="@mail.SendDate.ToString("dd MMMM yyyy HH:mm", tr)">@FormatDate(mail.SendDate)</time>
+                    </span>
+                </li>
+            }
+        </ul>
+
+        <div class="mail-empty" id="mailEmpty" @(shownCount == 0 ? "" : "hidden")>
+            <i class="bi bi-star"></i>
+            <strong>Yıldızlı mesaj bulunamadı</strong>
+            <span>@(totalCount == 0 ? "Henüz yıldızladığınız bir mesaj bulunmuyor." : "Seçili filtre veya aramayla eşleşen bir mesaj yok.")</span>
+        </div>
+
+        <div class="inbox-footer">
+            <span>Bu klasörde <span id="footerTotal">@shownCount</span> yıldızlı mesaj gösteriliyor.</span>
+            <span class="d-none d-sm-inline">Postane · Kurumsal E-posta</span>
+        </div>
+    </section>
+</main>
+
+<form asp-action="UnstarMessages" method="post" id="bulkUnstarForm" style="display:none;">
+    <div id="bulkUnstarInputs"></div>
+</form>
+
+<script>
+    (function () {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const unstarBtn = document.getElementById('unstarBtn');
+        const selectionInfo = document.getElementById('selectionInfo');
+        const toolbar = document.getElementById('inboxToolbar');
+        const bulkUnstarForm = document.getElementById('bulkUnstarForm');
+        const bulkUnstarInputs = document.getElementById('bulkUnstarInputs');
+        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
+        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
+
+        function updateSelectionUi() {
+            const selected = getSelectedIds();
+            toolbar.classList.toggle('has-selection', selected.length > 0);
+            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
+        }
+
+        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
+        selectAllCheckbox?.addEventListener('change', function () {
+            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
+            updateSelectionUi();
+        });
+
+        document.querySelectorAll('.mail-item').forEach(function (item) {
+            item.addEventListener('click', function (e) {
+                if (e.target.closest('.mail-select') || e.target.closest('.mail-check') || e.target.closest('.mail-star')) return;
+                window.location.href = this.dataset.href;
+            });
+        });
+        
+        document.querySelectorAll('.mail-star').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+
+                bulkUnstarInputs.innerHTML = '';
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = this.dataset.id;
+                bulkUnstarInputs.appendChild(input);
+
+                bulkUnstarForm.submit();
+            });
+        });
+
+        unstarBtn?.addEventListener('click', function () {
+            const selectedIds = getSelectedIds();
+            if (selectedIds.length === 0) return;
+
+            bulkUnstarInputs.innerHTML = '';
+            selectedIds.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = id;
+                bulkUnstarInputs.appendChild(input);
+            });
+
+            window.confirmAndSubmit(bulkUnstarForm, {
+                title: 'Yıldızı kaldır',
+                text: `Seçili ${selectedIds.length} mesaj yıldızlılardan çıkarılacak.`,
+                confirmLabel: 'Yıldızı Kaldır'
+            });
+        });
+    })();
+</script>

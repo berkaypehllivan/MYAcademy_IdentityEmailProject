@@ -1,8 +1,8 @@
-﻿namespace MYAcademy_IdentityEmailProject.Models;
+﻿namespace MYAcademy_IdentityEmailProject.ViewModels;
 
 public class InboxMessageViewModel
 {
-    public int MessageId { get; set; }
+    public Guid MessageId { get; set; }
     public string SenderFullName { get; set; }
     public string SenderEmail { get; set; }
     public string SenderInitials { get; set; }
@@ -11,5 +11,6 @@ public class InboxMessageViewModel
     public string MessageDetail { get; set; }
     public DateTime SendDate { get; set; }
     public bool IsRead { get; set; }
+    public bool IsStarred { get; set; }
     public string? CategoryName { get; set; }
 }
