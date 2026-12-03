@@ -36,9 +36,9 @@
     </div>
 
     <div class="sidebar-compose">
-        <a asp-controller="Message" asp-action="CreateMessage" class="btn-compose">
+        <a asp-controller="Draftbox" asp-action="CreateMessage" class="btn-compose">
             <i class="bi bi-pencil-square"></i>
-            Yeni Mesaj
+            Yeni Mesaj Gönder
         </a>
     </div>
 
@@ -51,7 +51,7 @@
                 </a>
             </li>
             <li>
-                <a asp-controller="Message" asp-action="Inbox" class="sidebar-link @ActiveIf("Message", "Inbox")"
+                <a asp-controller="Inbox" asp-action="Inbox" class="sidebar-link @ActiveIf("Inbox", "Inbox")"
                    aria-current="@(ActiveIf("Message", "Inbox") == "active" ? "page" : null)">
                     <i class="bi bi-inbox"></i>Gelen Kutusu
                     @if (Model.UnreadInboxCount > 0)
@@ -61,7 +61,7 @@
                 </a>
             </li>
             <li>
-                <a asp-controller="Message" asp-action="Sendbox" class="sidebar-link @ActiveIf("Message", "Sendbox")">
+                <a asp-controller="Sendbox" asp-action="Sendbox" class="sidebar-link @ActiveIf("Sendbox", "Sendbox")">
                     <i class="bi bi-send"></i>Gönderilenler
                     @if (Model.SentCount > 0)
                     {
@@ -70,7 +70,8 @@
                 </a>
             </li>
             <li>
-                <a asp-controller="Message" asp-action="Draftbox" class="sidebar-link @ActiveIf("Message", "Draftbox")">
+                <a asp-controller="Draftbox" asp-action="Draftbox"
+                   class="sidebar-link @ActiveIf("Draftbox", "Draftbox")">
                     <i class="bi bi-file-earmark-text"></i>Taslaklar
                     @if (Model.DraftCount > 0)
                     {
@@ -79,8 +80,8 @@
                 </a>
             </li>
             <li>
-                <a asp-controller="Message" asp-action="Starredbox"
-                   class="sidebar-link @ActiveIf("Message", "Starredbox")">
+                <a asp-controller="Starredbox" asp-action="Starredbox"
+                   class="sidebar-link @ActiveIf("Starredbox", "Starredbox")">
                     <i class="bi bi-star"></i>Yıldızlı Mesajlar
                     @if (Model.StarredCount > 0)
                     {
@@ -89,7 +90,8 @@
                 </a>
             </li>
             <li>
-                <a asp-controller="Message" asp-action="Trashbox" class="sidebar-link @ActiveIf("Message", "Trashbox")">
+                <a asp-controller="Trashbox" asp-action="Trashbox"
+                   class="sidebar-link @ActiveIf("Trashbox", "Trashbox")">
                     <i class="bi bi-trash3"></i>Çöp Kutusu
                     @if (Model.TrashCount > 0)
                     {
@@ -125,7 +127,7 @@
             {
                 var isCatActive = currentCategory == cat.CategoryId.ToString() ? "active" : "";
                 <li>
-                    <a asp-controller="Message" asp-action="Inbox" asp-route-categoryId="@cat.CategoryId"
+                    <a asp-controller="Inbox" asp-action="Inbox" asp-route-categoryId="@cat.CategoryId"
                        class="sidebar-link @isCatActive">
                         <i class="bi bi-tag-fill @TagColorClass(cat.CategoryName)"></i>@cat.CategoryName
                         @if (cat.MessageCount > 0)
@@ -137,15 +139,6 @@
             }
         </ul>
     </nav>
-
-    <div class="sidebar-storage">
-        <div class="storage-title">
-            <span><i class="bi bi-hdd me-1"></i> Depolama</span>
-            <span>%24</span>
-        </div>
-        <div class="storage-bar"><span style="width: 24%;"></span></div>
-        <div class="storage-text">2,4 GB / 10 GB kullanıldı</div>
-    </div>
 </aside>
 
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>

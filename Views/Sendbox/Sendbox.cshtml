@@ -88,7 +88,7 @@
         </div>
 
         <div class="inbox-header-actions">
-            <a asp-controller="Message" asp-action="CreateMessage" class="btn-compose">
+            <a asp-controller="Draftbox" asp-action="CreateMessage" class="btn-compose">
                 <i class="bi bi-pencil-square"></i>
                 Yeni Mesaj
             </a>
@@ -240,7 +240,7 @@
                 formData.append('id', id);
                 if (token) formData.append('__RequestVerificationToken', token);
 
-                fetch('/Message/ToggleStar', { method: 'POST', body: formData })
+                fetch('/MessageActions/ToggleStar', { method: 'POST', body: formData })
                     .then(res => res.json())
                     .then(data => {
                         item.dataset.starred = data.isStarred ? 'true' : 'false';

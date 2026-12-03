@@ -34,7 +34,7 @@ public class LoginController : Controller
 
         if (result.Succeeded)
         {
-            return RedirectToAction("Inbox", "Message");
+            return RedirectToAction("Inbox", "Inbox");
         }
 
         if (result.IsLockedOut)

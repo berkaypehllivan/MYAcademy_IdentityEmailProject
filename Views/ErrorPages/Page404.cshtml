@@ -16,7 +16,7 @@
 </p>
 
 <div class="error-actions">
-    <a asp-controller="Message" asp-action="Inbox" class="btn-primary-app">
+    <a asp-controller="Inbox" asp-action="Inbox" class="btn-primary-app">
         <i class="bi bi-inbox"></i>
         Gelen Kutusuna Dön
     </a>
@@ -34,9 +34,10 @@
 <nav class="helpful-links" aria-labelledby="helpfulTitle">
     <h2 class="helpful-title" id="helpfulTitle">Şunlar işinize yarayabilir</h2>
     <ul class="helpful-list">
-        <li><a asp-controller="Message" asp-action="CreateMessage"><i class="bi bi-pencil-square"></i>Yeni Mesaj</a>
+        <li><a asp-controller="Draftbox" asp-action="CreateMessage"><i class="bi bi-pencil-square"></i>Yeni
+            Mesaj</a>
         </li>
-        <li><a asp-controller="Message" asp-action="Sendbox"><i class="bi bi-send"></i>Gönderilenler</a></li>
+        <li><a asp-controller="Sendbox" asp-action="Sendbox"><i class="bi bi-send"></i>Gönderilenler</a></li>
         <li><a href="#"><i class="bi bi-person"></i>Profilim</a></li>
         <li><a href="#"><i class="bi bi-question-circle"></i>Yardım</a></li>
     </ul>
