@@ -3,9 +3,10 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using MYAcademy_IdentityEmailProject.Services.Abstract;
 using MYAcademy_IdentityEmailProject.Settings;
 
-namespace MYAcademy_IdentityEmailProject.Services;
+namespace MYAcademy_IdentityEmailProject.Services.Concrete;
 
 public class EmailService : IEmailService
 {

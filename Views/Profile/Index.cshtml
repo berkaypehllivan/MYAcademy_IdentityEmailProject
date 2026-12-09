@@ -1,0 +1,483 @@
+﻿@using MYAcademy_IdentityEmailProject.ViewModels
+@model ProfileViewModel
+
+@{
+    ViewData["Title"] = "Profilim ve Ayarlar";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var fullName = $"{Model.ProfileInfo.Name} {Model.ProfileInfo.Surname}".Trim();
+    if (string.IsNullOrWhiteSpace(fullName))
+    {
+        fullName = Model.UserName;
+    }
+
+    var nameParts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpper(new System.Globalization.CultureInfo("tr-TR"))
+        : (nameParts.Length == 1 ? nameParts[0].Substring(0, Math.Min(2, nameParts[0].Length)).ToUpper(new System.Globalization.CultureInfo("tr-TR")) : "?");
+
+    var hasAvatar = !string.IsNullOrWhiteSpace(Model.ProfileInfo.ImageUrl);
+    var activeTab = string.IsNullOrWhiteSpace(Model.ActiveTab) ? "general" : Model.ActiveTab;
+}
+
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+
+<div class="inbox-container profile-workspace">
+    <!-- ÜST BAŞLIK -->
+    <div class="inbox-header">
+        <div>
+            <h1 class="inbox-title">
+                Profilim ve Ayarlar
+                @if (Model.EmailConfirmed)
+                {
+                    <span class="inbox-stat is-unread">Doğrulanmış Hesap</span>
+                }
+                else
+                {
+                    <span class="inbox-stat">Doğrulama Bekliyor</span>
+                }
+            </h1>
+            <p class="inbox-subtitle">Kişisel bilgilerinizi, profil fotoğrafınızı ve temel hesap güvenliğinizi yönetin.</p>
+        </div>
+
+        <div class="inbox-header-actions">
+            <a asp-controller="Inbox" asp-action="Inbox" class="btn-app btn-app-light d-inline-flex align-items-center gap-2">
+                <i class="bi bi-arrow-left"></i>
+                <span>Gelen Kutusuna Dön</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="profile-grid">
+        <!-- SOL PANEL: KULLANICI ÖZET KARTI -->
+        <aside class="profile-card" aria-label="Profil Özeti">
+            <div class="profile-card-cover"></div>
+
+            <div class="profile-card-body">
+                <div class="profile-avatar-wrap">
+                    <img src="@(hasAvatar ? Model.ProfileInfo.ImageUrl : "")"
+                         alt="@fullName"
+                         class="profile-avatar-img @(hasAvatar ? "" : "d-none")"
+                         id="cardAvatarImg" />
+                    <span class="profile-avatar-initials @(hasAvatar ? "d-none" : "")" id="cardAvatarInitials">
+                        @initials
+                    </span>
+
+                    <button type="button"
+                            class="profile-avatar-trigger"
+                            id="quickAvatarTrigger"
+                            data-bs-toggle="tooltip"
+                            data-bs-title="Fotoğrafı Değiştir"
+                            aria-label="Profil fotoğrafını değiştir">
+                        <i class="bi bi-camera-fill"></i>
+                    </button>
+                </div>
+
+                <h2 class="profile-full-name" id="cardFullName">@fullName</h2>
+                <span class="profile-username">@@@Model.UserName</span>
+                <p class="profile-email-text">@Model.Email</p>
+
+                @if (!string.IsNullOrWhiteSpace(Model.ProfileInfo.Description))
+                {
+                    <div class="profile-bio" id="cardBio">@Model.ProfileInfo.Description</div>
+                }
+                else
+                {
+                    <div class="profile-bio is-empty" id="cardBio">Henüz bir unvan veya açıklama eklenmemiş.</div>
+                }
+
+                <!-- Posta Kutusu İstatistikleri (MessageUserState üzerinden) -->
+                <div class="profile-stats-grid">
+                    <div class="profile-stat-box">
+                        <span class="profile-stat-value">@Model.TotalInboxCount</span>
+                        <span class="profile-stat-label">Gelen Mesaj</span>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span class="profile-stat-value">@Model.UnreadCount</span>
+                        <span class="profile-stat-label">Okunmamış</span>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span class="profile-stat-value">@Model.StarredCount</span>
+                        <span class="profile-stat-label">Yıldızlı</span>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span class="profile-stat-value">@Model.SentCount</span>
+                        <span class="profile-stat-label">Gönderilen</span>
+                    </div>
+                </div>
+
+                <!-- Hesap Durumu -->
+                <ul class="profile-meta-list">
+                    <li class="profile-meta-item">
+                        <span class="profile-meta-key"><i class="bi bi-envelope-check"></i> E-posta</span>
+                        @if (Model.EmailConfirmed)
+                        {
+                            <span class="profile-badge is-verified"><i class="bi bi-check-circle-fill"></i> Onaylı</span>
+                        }
+                        else
+                        {
+                            <span class="profile-badge is-warning"><i class="bi bi-clock-fill"></i> Onaysız</span>
+                        }
+                    </li>
+                    <li class="profile-meta-item">
+                        <span class="profile-meta-key"><i class="bi bi-telephone"></i> Telefon</span>
+                        <span class="text-muted small">@(string.IsNullOrWhiteSpace(Model.ProfileInfo.PhoneNumber) ? "Belirtilmedi" : Model.ProfileInfo.PhoneNumber)</span>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- SAĞ PANEL: SEKMELİ DÜZENLEME ALANI -->
+        <section class="inbox-panel" aria-label="Hesap Ayarları">
+            <div class="profile-tabs-bar" role="tablist">
+                <button type="button"
+                        class="profile-tab-btn @(activeTab == "general" ? "active" : "")"
+                        data-tab="general"
+                        role="tab"
+                        aria-selected="@(activeTab == "general" ? "true" : "false")">
+                    <i class="bi bi-person"></i>
+                    <span>Genel Bilgiler</span>
+                </button>
+                <button type="button"
+                        class="profile-tab-btn @(activeTab == "security" ? "active" : "")"
+                        data-tab="security"
+                        role="tab"
+                        aria-selected="@(activeTab == "security" ? "true" : "false")">
+                    <i class="bi bi-shield-lock"></i>
+                    <span>Güvenlik ve Şifre</span>
+                </button>
+            </div>
+
+            <!-- SEKME 1: GENEL BİLGİLER -->
+            <div class="profile-tab-pane @(activeTab == "general" ? "active" : "")" id="tab-general" role="tabpanel">
+                <form asp-controller="Profile" asp-action="UpdateProfile" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ProfileInfo.ImageUrl" />
+                    <input type="hidden" asp-for="ProfileInfo.RemoveImage" id="removeImageInput" />
+
+                    <div class="profile-section">
+                        <div class="profile-section-header">
+                            <h3 class="profile-section-title">Kişisel Bilgiler</h3>
+                            <p class="profile-section-desc">Kurumsal e-posta yazışmalarında görünecek ad, profil fotoğrafı ve açıklama bilgilerinizi güncelleyin.</p>
+                        </div>
+
+                        <!-- Profil Fotoğrafı Yükleme Alanı -->
+                        <div class="profile-photo-control">
+                            <img src="@(hasAvatar ? Model.ProfileInfo.ImageUrl : "")"
+                                 alt="@fullName"
+                                 class="profile-photo-thumb @(hasAvatar ? "" : "d-none")"
+                                 id="formAvatarImg" />
+                            <span class="profile-photo-thumb-initials @(hasAvatar ? "d-none" : "")" id="formAvatarInitials">
+                                @initials
+                            </span>
+
+                            <div>
+                                <div class="profile-photo-actions">
+                                    <label for="imageFileInput" class="btn-app btn-app-light d-inline-flex align-items-center gap-2 mb-0" style="cursor:pointer;">
+                                        <i class="bi bi-upload"></i>
+                                        <span>Yeni Fotoğraf Seç</span>
+                                    </label>
+                                    <input asp-for="ProfileInfo.ImageFile"
+                                           type="file"
+                                           id="imageFileInput"
+                                           accept="image/png,image/jpeg,image/webp"
+                                           class="d-none" />
+
+                                    <button type="button"
+                                            class="btn-app btn-app-light text-danger @(hasAvatar ? "" : "d-none")"
+                                            id="removeAvatarBtn">
+                                        <i class="bi bi-trash3"></i> Kaldır
+                                    </button>
+                                </div>
+                                <p class="profile-photo-hint">JPG, PNG veya WEBP formatında, en fazla 2 MB boyutunda kare görsel önerilir.</p>
+                            </div>
+                        </div>
+
+                        <div class="profile-form-grid">
+                            <div class="profile-form-group">
+                                <label asp-for="ProfileInfo.Name" class="profile-label">Ad</label>
+                                <input asp-for="ProfileInfo.Name" class="profile-input" id="inputName" placeholder="Adınız" />
+                                <span asp-validation-for="ProfileInfo.Name" class="profile-field-error"></span>
+                            </div>
+
+                            <div class="profile-form-group">
+                                <label asp-for="ProfileInfo.Surname" class="profile-label">Soyad</label>
+                                <input asp-for="ProfileInfo.Surname" class="profile-input" id="inputSurname" placeholder="Soyadınız" />
+                                <span asp-validation-for="ProfileInfo.Surname" class="profile-field-error"></span>
+                            </div>
+
+                            <div class="profile-form-group">
+                                <label asp-for="ProfileInfo.UserName" class="profile-label">Kullanıcı Adı</label>
+                                <input asp-for="ProfileInfo.UserName" class="profile-input" placeholder="kullanici.adi" />
+                                <span asp-validation-for="ProfileInfo.UserName" class="profile-field-error"></span>
+                            </div>
+
+                            <div class="profile-form-group">
+                                <label asp-for="ProfileInfo.PhoneNumber" class="profile-label">
+                                    <span>Telefon Numarası</span>
+                                    <span class="profile-label-sub">Opsiyonel</span>
+                                </label>
+                                <input asp-for="ProfileInfo.PhoneNumber" class="profile-input" placeholder="+90 5XX XXX XX XX" />
+                                <span asp-validation-for="ProfileInfo.PhoneNumber" class="profile-field-error"></span>
+                            </div>
+
+                            <div class="profile-form-group is-full">
+                                <label class="profile-label">
+                                    <span>Kurumsal E-posta Adresi</span>
+                                    <span class="profile-label-sub">Değiştirilemez</span>
+                                </label>
+                                <input type="email" class="profile-input" value="@Model.Email" readonly />
+                            </div>
+
+                            <div class="profile-form-group is-full">
+                                <label asp-for="ProfileInfo.Description" class="profile-label">
+                                    <span>Unvan / Hakkımda</span>
+                                    <span class="profile-label-sub"><span id="bioCharCount">@(Model.ProfileInfo.Description?.Length ?? 0)</span> / 250</span>
+                                </label>
+                                <textarea asp-for="ProfileInfo.Description"
+                                          class="profile-textarea"
+                                          id="inputDescription"
+                                          maxlength="250"
+                                          placeholder="Departmanınız, göreviniz veya kısa tanıtım yazınız…"></textarea>
+                                <span asp-validation-for="ProfileInfo.Description" class="profile-field-error"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="profile-form-footer">
+                        <button type="reset" class="btn-app btn-app-light" id="resetProfileBtn">Değişiklikleri Geri Al</button>
+                        <button type="submit" class="btn-compose">
+                            <i class="bi bi-check2-circle"></i>
+                            <span>Bilgileri Kaydet</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- SEKME 2: GÜVENLİK VE ŞİFRE -->
+            <div class="profile-tab-pane @(activeTab == "security" ? "active" : "")" id="tab-security" role="tabpanel">
+                <form asp-controller="Profile" asp-action="ChangePassword" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="profile-section">
+                        <div class="profile-section-header">
+                            <h3 class="profile-section-title">Şifre Değiştir</h3>
+                            <p class="profile-section-desc">Hesap güvenliğiniz için büyük/küçük harf ve rakam içeren güçlü bir şifre belirleyin.</p>
+                        </div>
+
+                        <div class="profile-form-grid">
+                            <div class="profile-form-group is-full">
+                                <label asp-for="PasswordInfo.CurrentPassword" class="profile-label">Mevcut Şifre</label>
+                                <div class="profile-password-wrap">
+                                    <input asp-for="PasswordInfo.CurrentPassword" class="profile-input" placeholder="••••••••" />
+                                    <button type="button" class="profile-password-toggle" aria-label="Şifreyi göster/gizle">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="PasswordInfo.CurrentPassword" class="profile-field-error"></span>
+                            </div>
+
+                            <div class="profile-form-group">
+                                <label asp-for="PasswordInfo.NewPassword" class="profile-label">Yeni Şifre</label>
+                                <div class="profile-password-wrap">
+                                    <input asp-for="PasswordInfo.NewPassword" class="profile-input" id="newPasswordInput" placeholder="En az 6 karakter" />
+                                    <button type="button" class="profile-password-toggle" aria-label="Şifreyi göster/gizle">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="password-strength" id="passwordStrength" data-level="0">
+                                    <div class="password-strength-bars">
+                                        <span></span><span></span><span></span><span></span>
+                                    </div>
+                                    <span class="password-strength-text" id="passwordStrengthText">Şifre gücü: Henüz girilmedi</span>
+                                </div>
+                                <span asp-validation-for="PasswordInfo.NewPassword" class="profile-field-error"></span>
+                            </div>
+
+                            <div class="profile-form-group">
+                                <label asp-for="PasswordInfo.ConfirmNewPassword" class="profile-label">Yeni Şifre (Tekrar)</label>
+                                <div class="profile-password-wrap">
+                                    <input asp-for="PasswordInfo.ConfirmNewPassword" class="profile-input" placeholder="Yeni şifrenizi tekrar girin" />
+                                    <button type="button" class="profile-password-toggle" aria-label="Şifreyi göster/gizle">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="PasswordInfo.ConfirmNewPassword" class="profile-field-error"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="profile-section">
+                        <div class="profile-section-header">
+                            <h3 class="profile-section-title">Doğrulama ve Oturum Durumu</h3>
+                            <p class="profile-section-desc">Identity hesabınıza ait doğrulama kodu ve güvenlik bilgileri.</p>
+                        </div>
+
+                        <div class="profile-setting-row">
+                            <div class="profile-setting-info">
+                                <h4>E-posta Doğrulama Durumu</h4>
+                                <p>
+                                    @(Model.EmailConfirmed
+                                        ? "E-posta adresiniz doğrulanmış durumda. Şifre sıfırlama ve güvenlik bildirimleri aktif."
+                                        : "Hesabınızın tam güvenliği için e-posta doğrulama kodunuzu onaylamanız önerilir.")
+                                    @if (Model.LastCodeSentDate.HasValue)
+                                    {
+                                        <span class="d-block mt-1">Son doğrulama kodu gönderimi: <strong>@Model.LastCodeSentDate.Value.ToString("dd.MM.yyyy HH:mm")</strong></span>
+                                    }
+                                </p>
+                            </div>
+                            @if (Model.EmailConfirmed)
+                            {
+                                <span class="profile-badge is-verified"><i class="bi bi-patch-check-fill"></i> Doğrulandı</span>
+                            }
+                            else
+                            {
+                                <a asp-controller="Register" asp-action="ConfirmMail" class="btn-app btn-app-light d-inline-flex align-items-center">
+                                    Kodu Doğrula
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="profile-form-footer">
+                        <button type="submit" class="btn-compose">
+                            <i class="bi bi-shield-check"></i>
+                            <span>Şifreyi Güncelle</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // 1. Sekme Geçişleri
+        const tabButtons = document.querySelectorAll('.profile-tab-btn[data-tab]');
+        const tabPanes = document.querySelectorAll('.profile-tab-pane');
+
+        function activateTab(tabKey) {
+            tabButtons.forEach(btn => {
+                const isMatch = btn.dataset.tab === tabKey;
+                btn.classList.toggle('active', isMatch);
+                btn.setAttribute('aria-selected', String(isMatch));
+            });
+            tabPanes.forEach(pane => {
+                pane.classList.toggle('active', pane.id === `tab-${tabKey}`);
+            });
+        }
+
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+        });
+
+        // URL'de ?tab=security varsa doğrudan o sekmeyi aç
+        const urlTab = new URLSearchParams(window.location.search).get('tab');
+        if (urlTab && document.getElementById(`tab-${urlTab}`)) {
+            activateTab(urlTab);
+        }
+
+        // 2. Profil Fotoğrafı Canlı Önizleme & Kaldırma
+        const imageInput = document.getElementById('imageFileInput');
+        const quickTrigger = document.getElementById('quickAvatarTrigger');
+        const removeBtn = document.getElementById('removeAvatarBtn');
+        const removeInput = document.getElementById('removeImageInput');
+
+        const cardImg = document.getElementById('cardAvatarImg');
+        const cardInit = document.getElementById('cardAvatarInitials');
+        const formImg = document.getElementById('formAvatarImg');
+        const formInit = document.getElementById('formAvatarInitials');
+
+        quickTrigger?.addEventListener('click', () => {
+            activateTab('general');
+            imageInput?.click();
+        });
+
+        imageInput?.addEventListener('change', function () {
+            const file = this.files?.[0];
+            if (!file) return;
+
+            if (file.size > 2 * 1024 * 1024) {
+                window.showToast?.('Dosya boyutu en fazla 2 MB olabilir.', 'warning');
+                this.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const src = e.target?.result;
+                if (!src) return;
+
+                [cardImg, formImg].forEach(img => {
+                    if (img) {
+                        img.src = src;
+                        img.classList.remove('d-none');
+                    }
+                });
+                [cardInit, formInit].forEach(el => el?.classList.add('d-none'));
+                removeBtn?.classList.remove('d-none');
+                if (removeInput) removeInput.value = 'false';
+            };
+            reader.readAsDataURL(file);
+        });
+
+        removeBtn?.addEventListener('click', function () {
+            if (imageInput) imageInput.value = '';
+            if (removeInput) removeInput.value = 'true';
+
+            [cardImg, formImg].forEach(img => {
+                if (img) {
+                    img.src = '';
+                    img.classList.add('d-none');
+                }
+            });
+            [cardInit, formInit].forEach(el => el?.classList.remove('d-none'));
+            removeBtn.classList.add('d-none');
+        });
+
+        // 3. Açıklama (Bio) Canlı Karakter Sayacı
+        const descInput = document.getElementById('inputDescription');
+        const bioCharCount = document.getElementById('bioCharCount');
+        descInput?.addEventListener('input', function () {
+            if (bioCharCount) bioCharCount.textContent = this.value.length;
+        });
+
+        // 4. Şifre Göster / Gizle ve Güç Ölçer
+        document.querySelectorAll('.profile-password-toggle').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const input = this.parentElement?.querySelector('input');
+                const icon = this.querySelector('i');
+                if (!input || !icon) return;
+
+                const isPassword = input.type === 'password';
+                input.type = isPassword ? 'text' : 'password';
+                icon.className = isPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
+            });
+        });
+
+        const newPwdInput = document.getElementById('newPasswordInput');
+        const strengthBox = document.getElementById('passwordStrength');
+        const strengthText = document.getElementById('passwordStrengthText');
+
+        newPwdInput?.addEventListener('input', function () {
+            const val = this.value || '';
+            let score = 0;
+            if (val.length >= 6) score++;
+            if (val.length >= 10) score++;
+            if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+            if (/\d/.test(val) && /[^A-Za-z0-9]/.test(val)) score++;
+
+            const labels = [
+                'Şifre gücü: Henüz girilmedi',
+                'Şifre gücü: Zayıf',
+                'Şifre gücü: Orta',
+                'Şifre gücü: İyi',
+                'Şifre gücü: Çok Güçlü'
+            ];
+
+            if (strengthBox) strengthBox.dataset.level = val.length === 0 ? '0' : String(Math.max(1, score));
+            if (strengthText) strengthText.textContent = val.length === 0 ? labels[0] : labels[Math.max(1, score)];
+        });
+    })();
+</script>

@@ -20,6 +20,16 @@
         ? allItems.Where(x => x.Category == currentFilter).ToList()
         : allItems;
     var shownCount = filteredItems.Count;
+    var initialItem = filteredItems.FirstOrDefault();
+
+    var initialCategory = initialItem?.Category ?? "Gelen";
+    var initialHasCounterpart = initialItem != null &&
+        (!string.IsNullOrWhiteSpace(initialItem.CounterpartEmail) || !string.IsNullOrWhiteSpace(initialItem.CounterpartFullName));
+    var initialParty = initialHasCounterpart
+        ? (!string.IsNullOrWhiteSpace(initialItem!.CounterpartFullName) ? initialItem.CounterpartFullName : initialItem.CounterpartEmail!)
+        : "Alıcı yok";
+    var initialSubject = initialItem != null && !string.IsNullOrWhiteSpace(initialItem.Subject) ? initialItem.Subject : "(Konu yok)";
+    var initialDate = initialItem != null ? initialItem.SendDate.ToString("dd MMMM yyyy, HH:mm", tr) : "";
 }
 
 @functions {
@@ -37,13 +47,10 @@
         return (parts[0][0].ToString() + parts[^1][0]).ToUpper(Tr);
     }
 
-    public string AvatarClass(string? key)
-    {
-        var sum = (key ?? "").Sum(c => (int)c);
-        return AvatarClasses[sum % AvatarClasses.Length];
-    }
+    public string AvatarClass(string? key) =>
+        AvatarClasses[(key ?? "").Sum(c => (int)c) % AvatarClasses.Length];
 
-    public string FormatDate(DateTime date)
+    public string FormatShortDate(DateTime date)
     {
         var today = DateTime.Today;
         if (date.Date == today) return date.ToString("HH:mm", Tr);
@@ -52,11 +59,11 @@
         return date.ToString("d MMM yyyy", Tr);
     }
 
-    public string Preview(string? text, int max = 160)
+    public string Preview(string? text, int max = 120)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
-        var decoded = System.Net.WebUtility.HtmlDecode(text);
-        var clean = System.Text.RegularExpressions.Regex.Replace(decoded, "<.*?>", " ").Trim();
+        var clean = System.Text.RegularExpressions.Regex.Replace(text, "<.*?>", " ");
+        clean = System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlDecode(clean).Trim(), @"\s+", " ");
         return clean.Length <= max ? clean : clean.Substring(0, max).TrimEnd() + "…";
     }
 
@@ -69,291 +76,467 @@
     };
 }
 
-<main class="inbox-container">
-    <div class="inbox-header">
-        <div>
-            <h1 class="inbox-title">
-                Çöp Kutusu
-                <span class="inbox-stat"><span id="totalCount">@totalCount</span> öğe</span>
-            </h1>
-            <p class="inbox-subtitle">Silinen mesaj ve taslaklarınızı görüntüleyebilir veya kalıcı olarak
-                silebilirsiniz.</p>
-            </div>
-
-            <div class="inbox-header-actions">
-
-                <button type="button" class="btn-app btn-app-light" id="restoreAllBtn">
+<main class="split-mail-workspace @(initialItem != null ? "has-active-mail" : "")" id="splitMailWorkspace">
+    <!-- SOL PANEL: ÇÖP KUTUSU LİSTESİ -->
+    <aside class="split-list-pane" aria-label="Çöp Kutusu Listesi">
+        <div class="split-list-top">
+            <div class="split-list-header">
+                <h1 class="split-list-title">Çöp Kutusu</h1>
+                <a asp-action="Trashbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile" aria-label="Yenile">
                     <i class="bi bi-arrow-clockwise"></i>
-                    Tümünü Geri Yükle
-                </button>
-                @if (totalCount > 0)
-                {
-                    <button type="button" class="btn-app btn-app-light" id="emptyTrashBtn">
-                        <i class="bi bi-trash3"></i>
-                        Çöp Kutusunu Boşalt
+                </a>
+            </div>
+
+            @if (totalCount > 0)
+            {
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <button type="button" class="split-pill-btn flex-fill justify-content-center" id="restoreAllBtn">
+                        <i class="bi bi-arrow-counterclockwise"></i><span>Tümünü Geri Yükle</span>
                     </button>
-                }
-                <span class="inbox-updated">
-                    <i class="bi bi-arrow-repeat me-1"></i>Son eşitleme: bugün @DateTime.Now.ToString("HH:mm", tr)
-                </span>
-            </div>
-        </div>
+                    <button type="button" class="split-pill-btn is-danger flex-fill justify-content-center" id="emptyTrashBtn">
+                        <i class="bi bi-trash3"></i><span>Boşalt</span>
+                    </button>
+                </div>
+            }
 
-        <div class="inbox-filter-bar">
-            <div class="inbox-filters" role="tablist">
-                <a asp-action="Trashbox" asp-route-filter="all" asp-route-q="@currentQuery"
-                   class="inbox-filter @(currentFilter == "all" ? "active" : "")">
-                    Tümü <span class="filter-count">@totalCount</span>
-                </a>
-                <a asp-action="Trashbox" asp-route-filter="Gelen" asp-route-q="@currentQuery"
-                   class="inbox-filter @(currentFilter == "Gelen" ? "active" : "")">
-                    Gelen Kutusundan Silinenler <span class="filter-count">@fromInboxCount</span>
-                </a>
-                <a asp-action="Trashbox" asp-route-filter="Giden" asp-route-q="@currentQuery"
-                   class="inbox-filter @(currentFilter == "Giden" ? "active" : "")">
-                    Giden Kutusundan Silinenler <span class="filter-count">@fromSendboxCount</span>
-                </a>
-                <a asp-action="Trashbox" asp-route-filter="Taslak" asp-route-q="@currentQuery"
-                   class="inbox-filter @(currentFilter == "Taslak" ? "active" : "")">
-                    Taslaklardan Silinenler <span class="filter-count">@fromDraftboxCount</span>
-                </a>
-            </div>
-
-            <form method="get" asp-action="Trashbox" class="inbox-search">
+            <form method="get" asp-action="Trashbox" class="split-list-search">
                 @if (currentFilter != "all")
                 {
                     <input type="hidden" name="filter" value="@currentFilter" />
                 }
-                <i class="bi bi-search"></i>
-                <input type="search" name="q" value="@currentQuery" id="trashboxSearch" placeholder="Çöp kutusunda ara…"
-                       aria-label="Çöp kutusunda ara">
+                <input type="search" name="q" value="@currentQuery" id="trashboxSearch" placeholder="Çöp kutusunda ara..." aria-label="Çöp kutusunda ara" autocomplete="off">
+                <button type="submit" class="split-search-btn" aria-label="Ara"><i class="bi bi-search"></i></button>
             </form>
-        </div>
 
-        <section class="inbox-panel">
-            <div class="inbox-toolbar" id="inboxToolbar">
-                <input class="form-check-input" type="checkbox" id="selectAll" data-bs-toggle="tooltip"
-                       data-bs-title="Tümünü seç" aria-label="Tümünü seç">
-                <span class="toolbar-divider"></span>
-
-                <button type="button" class="icon-btn bulk-action" id="restoreBtn" data-bs-toggle="tooltip"
-                        data-bs-title="Geri Yükle" aria-label="Geri Yükle">
-                    <i class="bi bi-arrow-counterclockwise"></i>
-                </button>
-
-                <span class="toolbar-divider"></span>
-
-                <button type="button" class="icon-btn bulk-action" id="deleteBtn" data-bs-toggle="tooltip"
-                        data-bs-title="Kalıcı Olarak Sil" aria-label="Kalıcı Olarak Sil">
-                    <i class="bi bi-trash3"></i>
-                </button>
-            
-                <span class="toolbar-divider"></span>
-
-                <a asp-action="Trashbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile"
-                   aria-label="Yenile">
-                    <i class="bi bi-arrow-clockwise"></i>
+            <div class="split-list-tabs" role="tablist">
+                <a asp-action="Trashbox" asp-route-filter="all" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "all" ? "active" : "")">Tümü</a>
+                <a asp-action="Trashbox" asp-route-filter="Gelen" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "Gelen" ? "active" : "")">
+                    Gelen
+                    @if (fromInboxCount > 0)
+                    {
+                        <span class="split-tab-badge">@fromInboxCount</span>
+                    }
                 </a>
+                <a asp-action="Trashbox" asp-route-filter="Giden" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "Giden" ? "active" : "")">
+                    Giden
+                    @if (fromSendboxCount > 0)
+                    {
+                        <span class="split-tab-badge">@fromSendboxCount</span>
+                    }
+                </a>
+                <a asp-action="Trashbox" asp-route-filter="Taslak" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "Taslak" ? "active" : "")">
+                    Taslak
+                    @if (fromDraftboxCount > 0)
+                    {
+                        <span class="split-tab-badge">@fromDraftboxCount</span>
+                    }
+                </a>
+            </div>
 
-                <span class="selection-info" id="selectionInfo"></span>
+            <div class="split-list-subbar">
+                <label class="split-select-all">
+                    <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Tümünü seç">
+                    <span>@shownCount öğe</span>
+                </label>
 
-                <div class="toolbar-pagination">
-                    <span id="paginationInfo">@(shownCount == 0 ? "0" : $"1–{shownCount}") / @shownCount</span>
-                    <button type="button" class="icon-btn" disabled aria-label="Önceki sayfa">
-                        <i class="bi bi-chevron-left"></i>
+                <div class="split-bulk-actions" id="bulkActionsGroup" hidden>
+                    <span class="split-selection-count" id="selectionInfo"></span>
+                    <button type="button" class="icon-btn" id="restoreBtn" data-bs-toggle="tooltip" data-bs-title="Geri Yükle" aria-label="Geri Yükle">
+                        <i class="bi bi-arrow-counterclockwise"></i>
                     </button>
-                    <button type="button" class="icon-btn" disabled aria-label="Sonraki sayfa">
-                        <i class="bi bi-chevron-right"></i>
+                    <button type="button" class="icon-btn text-danger" id="deleteBtn" data-bs-toggle="tooltip" data-bs-title="Kalıcı Olarak Sil" aria-label="Kalıcı Olarak Sil">
+                        <i class="bi bi-trash3"></i>
                     </button>
                 </div>
             </div>
+        </div>
 
-            <ul class="mail-list" id="mailList">
-                @foreach (var item in filteredItems)
-                {
-                    var isDraft = item.Category == "Taslak";
-                    var isSent = item.Category == "Giden";
-                    var hasCounterpart = !string.IsNullOrWhiteSpace(item.CounterpartEmail) ||
-                                         !string.IsNullOrWhiteSpace(item.CounterpartFullName);
-                    var displayParty = hasCounterpart
-                        ? (!string.IsNullOrWhiteSpace(item.CounterpartFullName) ? item.CounterpartFullName : item.CounterpartEmail)
-                        : "Alıcı yok";
-                    var hasSubject = !string.IsNullOrWhiteSpace(item.Subject);
+        <ul class="split-mail-list" id="mailList">
+            @foreach (var item in filteredItems)
+            {
+                var isInitial = initialItem != null && item.MessageId == initialItem.MessageId;
+                var isDraft = item.Category == "Taslak";
+                var isSent = item.Category == "Giden";
+                var hasCounterpart = !string.IsNullOrWhiteSpace(item.CounterpartEmail) || !string.IsNullOrWhiteSpace(item.CounterpartFullName);
+                var displayParty = hasCounterpart
+                    ? (!string.IsNullOrWhiteSpace(item.CounterpartFullName) ? item.CounterpartFullName : item.CounterpartEmail!)
+                    : "Alıcı yok";
+                var avatarCls = hasCounterpart ? AvatarClass(item.CounterpartEmail) : "avatar-stone";
+                var initials = hasCounterpart ? Initials(displayParty) : "?";
+                var badgeCls = CategoryBadgeClass(item.Category);
+                var hasSubject = !string.IsNullOrWhiteSpace(item.Subject);
+                var displaySubject = hasSubject ? item.Subject : "(Konu yok)";
+                var fullDateStr = item.SendDate.ToString("dd MMMM yyyy, HH:mm", tr);
 
-                    <li class="mail-item" data-id="@item.MessageId" data-category="@item.Category"
-                        data-detail-url="@Url.RouteUrl("MessageDetailByBox", new { box = "Trashbox", id = item.MessageId })">
-                        <label class="mail-select">
-                            <input class="form-check-input mail-check" type="checkbox" value="@item.MessageId"
-                                   aria-label="Öğeyi seç">
+                <li class="split-mail-item @(isInitial ? "is-active" : "")"
+                    data-id="@item.MessageId"
+                    data-category="@item.Category"
+                    data-badge-class="@badgeCls"
+                    data-has-counterpart="@(hasCounterpart ? "true" : "false")"
+                    data-party="@displayParty"
+                    data-email="@(item.CounterpartEmail ?? "")"
+                    data-subject="@displaySubject"
+                    data-date="@fullDateStr"
+                    data-avatar-class="@avatarCls"
+                    data-initials="@initials">
+
+                    <div class="split-item-left">
+                        <label class="split-item-check">
+                            <input class="form-check-input mail-check" type="checkbox" value="@item.MessageId" aria-label="Öğeyi seç">
                         </label>
-
-                        @if (isDraft && !hasCounterpart)
+                        @if (hasCounterpart)
                         {
-                            <span class="mail-avatar avatar-stone" aria-hidden="true"><i class="bi bi-person"></i></span>
+                            <span class="split-item-avatar @avatarCls">@initials</span>
                         }
                         else
                         {
-                            <span class="mail-avatar @AvatarClass(item.CounterpartEmail)">@Initials(displayParty)</span>
+                            <span class="split-item-avatar avatar-stone" aria-hidden="true"><i class="bi bi-person"></i></span>
                         }
+                    </div>
 
-                        <span class="mail-sender text-truncate" title="@item.CounterpartEmail">
-                            @if (isSent || isDraft)
-                            {
-                                if (hasCounterpart)
+                    <div class="split-item-content">
+                        <div class="split-item-row-top">
+                            <span class="split-item-sender" title="@(item.CounterpartEmail ?? "Alıcı belirtilmemiş")">
+                                @if (isSent || isDraft)
                                 {
-                                    <span class="text-muted">Kime:</span>
-                                    @displayParty
+                                    if (hasCounterpart)
+                                    {
+                                        <span class="text-muted fw-normal">Kime:</span> @displayParty
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fst-italic fw-normal">Alıcı yok</span>
+                                    }
                                 }
                                 else
                                 {
-                                    <span class="text-muted fst-italic">Alıcı yok</span>
+                                    @displayParty
                                 }
+                            </span>
+                            <time class="split-item-date" datetime="@item.SendDate.ToString("s")" title="@fullDateStr">@FormatShortDate(item.SendDate)</time>
+                        </div>
+                        <div class="split-item-subject @(hasSubject ? "" : "text-muted fst-italic")">@displaySubject</div>
+                        <div class="split-item-preview">@Preview(item.MessageDetail)</div>
+                        <div class="split-item-footer">
+                            <span class="split-label-pill @badgeCls"><span class="split-label-dot"></span>@item.Category</span>
+                        </div>
+                    </div>
+
+                    <template id="mail-body-tpl-@item.MessageId">@Html.Raw(item.MessageDetail)</template>
+                </li>
+            }
+        </ul>
+
+        <div class="split-mail-empty" id="mailEmpty" @(shownCount == 0 ? "" : "hidden")>
+            <i class="bi bi-trash3"></i>
+            <strong>Çöp kutusunda öğe bulunamadı</strong>
+            <span>@(totalCount == 0 ? "Çöp kutunuz şu anda boş." : "Seçili kategori veya aramayla eşleşen öğe yok.")</span>
+        </div>
+    </aside>
+
+    <!-- SAĞ PANEL: SEÇİLİ SİLİNEN ÖĞE İÇERİĞİ -->
+    <section class="split-detail-pane" aria-label="Silinen Öğe İçeriği">
+        <div class="split-detail-placeholder" id="detailPlaceholder" @(initialItem != null ? "hidden" : "")>
+            <div class="split-placeholder-icon"><i class="bi bi-trash3"></i></div>
+            <h3>Bir öğe seçin</h3>
+            <p>Silinen mesaj veya taslağı incelemek, geri yüklemek ya da kalıcı olarak silmek için sol listeden seçin.</p>
+        </div>
+
+        <div class="split-detail-view" id="detailView" @(initialItem == null ? "hidden" : "")>
+            <div class="split-detail-toolbar">
+                <button type="button" class="split-pill-btn d-lg-none" id="mobileBackBtn"><i class="bi bi-arrow-left"></i><span>Geri</span></button>
+                <button type="button" class="split-pill-btn" id="detailRestoreBtn">
+                    <i class="bi bi-arrow-counterclockwise"></i><span>Geri Yükle</span>
+                </button>
+                <button type="button" class="split-pill-btn is-danger" id="detailDeleteBtn">
+                    <i class="bi bi-trash3"></i><span>Kalıcı Olarak Sil</span>
+                </button>
+                <button type="button" class="icon-btn split-close-btn" id="detailCloseBtn" title="Kapat" aria-label="Kapat"><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            <div class="split-detail-scroll">
+                <header class="split-detail-header">
+                    <div class="split-detail-subject-row">
+                        <h2 class="split-detail-subject" id="detailSubject">@initialSubject</h2>
+                    </div>
+
+                    <div class="split-detail-labels">
+                        <span class="split-label-pill @CategoryBadgeClass(initialCategory)" id="detailCategoryChip">
+                            <span class="split-label-dot"></span><span id="detailCategoryText">@initialCategory</span>
+                        </span>
+                    </div>
+
+                    <div class="split-detail-meta">
+                        <span class="split-detail-avatar @(initialHasCounterpart ? AvatarClass(initialItem?.CounterpartEmail) : "avatar-stone")" id="detailAvatar">
+                            @if (initialHasCounterpart)
+                            {
+                                @Initials(initialParty)
                             }
                             else
                             {
-                                @displayParty
+                                <i class="bi bi-person"></i>
                             }
                         </span>
-
-                        <div class="mail-body">
-                            <span class="mail-subject @(hasSubject ? "" : "text-muted fst-italic")">
-                                @(hasSubject ? item.Subject : "(Konu yok)")
-                            </span>
-                            <span class="mail-preview">@Preview(item.MessageDetail)</span>
+                        <div class="split-detail-meta-info">
+                            <div class="split-detail-sender-line">
+                                <span class="split-detail-sender-name" id="detailPartyName">@initialParty</span>
+                                <span class="split-detail-sender-email" id="detailPartyEmail" @(string.IsNullOrEmpty(initialItem?.CounterpartEmail) ? "hidden" : "")><@(initialItem?.CounterpartEmail ?? "")></span>
+                            </div>
+                            <div class="split-detail-recipient-line" id="detailDirectionLine">
+                                @if (initialCategory == "Giden")
+                                {
+                                    <span>Gönderen: <strong>@(User.Identity?.Name ?? "Ben")</strong> · Alıcı: <strong>@initialParty</strong></span>
+                                }
+                                else if (initialCategory == "Taslak")
+                                {
+                                    <span>Kaynak: <strong>Taslaklar</strong></span>
+                                }
+                                else
+                                {
+                                    <span>Alıcı: <strong>@(User.Identity?.Name ?? "Ben")</strong></span>
+                                }
+                            </div>
                         </div>
+                        <time class="split-detail-date" id="detailDate">@initialDate</time>
+                    </div>
+                </header>
 
-                        <span class="mail-meta">
-                            <span class="mail-label @CategoryBadgeClass(item.Category)">@item.Category</span>
-                            <time class="mail-date" datetime="@item.SendDate.ToString("s")"
-                                  title="@item.SendDate.ToString("dd MMMM yyyy HH:mm", tr)">@FormatDate(item.SendDate)</time>
-                        </span>
-                    </li>
-                }
-            </ul>
+                <article class="split-detail-body" id="detailBody"></article>
 
-            <div class="mail-empty" id="mailEmpty" @(shownCount == 0 ? "" : "hidden")>
-                <i class="bi bi-trash3"></i>
-                <strong>Çöp kutusunda öğe bulunamadı</strong>
-                <span>@(totalCount == 0 ? "Çöp kutunuz şu anda boş." : "Seçili kategori veya aramayla eşleşen bir öğe yok.")</span>
+                <div class="message-quick-footer">
+                    <button type="button" class="btn-toolbar-action is-primary" id="quickRestoreBtn">
+                        <i class="bi bi-arrow-counterclockwise"></i> Geri Yükle
+                    </button>
+                    <button type="button" class="btn-toolbar-action text-danger" id="quickDeleteBtn">
+                        <i class="bi bi-trash3"></i> Kalıcı Olarak Sil
+                    </button>
+                </div>
             </div>
+        </div>
+    </section>
+</main>
 
-            <div class="inbox-footer">
-                <span>Bu klasörde <span id="footerTotal">@shownCount</span> öğe gösteriliyor.</span>
-                <span class="d-none d-sm-inline">Postane · Kurumsal E-posta</span>
-            </div>
-        </section>
-    </main>
+<form asp-action="PermanentlyDelete" method="post" id="bulkDeleteForm" style="display:none;">
+    <div id="bulkDeleteInputs"></div>
+</form>
+<form asp-action="RestoreMessages" method="post" id="bulkRestoreForm" style="display:none;">
+    <div id="bulkRestoreInputs"></div>
+</form>
 
-    <form asp-action="PermanentlyDelete" method="post" id="bulkDeleteForm" style="display:none;">
-        <div id="bulkDeleteInputs"></div>
-    </form>
-    <form asp-action="RestoreMessages" method="post" id="bulkRestoreForm" style="display:none;">
-        <div id="bulkRestoreInputs"></div>
-    </form>
+<script>
+    (function () {
+        const currentUserName = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(User.Identity?.Name ?? "Ben"))';
+        const workspace = document.getElementById('splitMailWorkspace');
+        const items = Array.from(document.querySelectorAll('.split-mail-item'));
+        const detailPlaceholder = document.getElementById('detailPlaceholder');
+        const detailView = document.getElementById('detailView');
+        const detailBody = document.getElementById('detailBody');
+        const detailSubject = document.getElementById('detailSubject');
+        const detailCategoryChip = document.getElementById('detailCategoryChip');
+        const detailCategoryText = document.getElementById('detailCategoryText');
+        const detailAvatar = document.getElementById('detailAvatar');
+        const detailPartyName = document.getElementById('detailPartyName');
+        const detailPartyEmail = document.getElementById('detailPartyEmail');
+        const detailDirectionLine = document.getElementById('detailDirectionLine');
+        const detailDate = document.getElementById('detailDate');
 
-    <script>
-        (function () {
-            document.querySelectorAll('.mail-item').forEach(function (item) {
-                item.addEventListener('click', function (e) {
-                    if (e.target.closest('.mail-select') || e.target.closest('.mail-check')) return;
-                    const url = this.dataset.detailUrl;
-                    if (url) window.location.href = url;
-                });
-            });
+        const detailRestoreBtn = document.getElementById('detailRestoreBtn');
+        const detailDeleteBtn = document.getElementById('detailDeleteBtn');
+        const quickRestoreBtn = document.getElementById('quickRestoreBtn');
+        const quickDeleteBtn = document.getElementById('quickDeleteBtn');
+        const detailCloseBtn = document.getElementById('detailCloseBtn');
+        const mobileBackBtn = document.getElementById('mobileBackBtn');
 
-            const selectAllCheckbox = document.getElementById('selectAll');
-            const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
-            const deleteBtn = document.getElementById('deleteBtn');
-            const emptyTrashBtn = document.getElementById('emptyTrashBtn');
-            const selectionInfo = document.getElementById('selectionInfo');
-            const toolbar = document.getElementById('inboxToolbar');
-            const bulkDeleteForm = document.getElementById('bulkDeleteForm');
-            const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
-            const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
-            const restoreBtn = document.getElementById('restoreBtn');
-            const restoreAllBtn = document.getElementById('restoreAllBtn');
-            const bulkRestoreForm = document.getElementById('bulkRestoreForm');
-            const bulkRestoreInputs = document.getElementById('bulkRestoreInputs');
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
+        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
+        const deleteBtn = document.getElementById('deleteBtn');
+        const emptyTrashBtn = document.getElementById('emptyTrashBtn');
+        const restoreBtn = document.getElementById('restoreBtn');
+        const restoreAllBtn = document.getElementById('restoreAllBtn');
+        const selectionInfo = document.getElementById('selectionInfo');
+        const bulkActionsGroup = document.getElementById('bulkActionsGroup');
+        const bulkDeleteForm = document.getElementById('bulkDeleteForm');
+        const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
+        const bulkRestoreForm = document.getElementById('bulkRestoreForm');
+        const bulkRestoreInputs = document.getElementById('bulkRestoreInputs');
 
-            function updateSelectionUi() {
-                const selected = getSelectedIds();
-                toolbar.classList.toggle('has-selection', selected.length > 0);
-                selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
+        let activeItem = document.querySelector('.split-mail-item.is-active');
+
+        function renderItem(item) {
+            if (!item) return;
+            items.forEach(el => el.classList.remove('is-active'));
+            item.classList.add('is-active');
+            activeItem = item;
+
+            const id = item.dataset.id;
+            const category = item.dataset.category || 'Gelen';
+            const badgeClass = item.dataset.badgeClass || 'label-work';
+            const hasCounterpart = item.dataset.hasCounterpart === 'true';
+            const party = item.dataset.party || '';
+            const email = item.dataset.email || '';
+            const subject = item.dataset.subject || '';
+            const date = item.dataset.date || '';
+            const avatarClass = item.dataset.avatarClass || 'avatar-stone';
+            const initials = item.dataset.initials || '?';
+
+            detailSubject.textContent = subject;
+            detailCategoryChip.className = `split-label-pill ${badgeClass}`;
+            detailCategoryText.textContent = category;
+
+            detailAvatar.className = `split-detail-avatar ${avatarClass}`;
+            if (hasCounterpart) {
+                detailAvatar.textContent = initials;
+            } else {
+                detailAvatar.innerHTML = '<i class="bi bi-person"></i>';
             }
 
-            getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
-            selectAllCheckbox?.addEventListener('change', function () {
-                getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
-                updateSelectionUi();
-            });
-
-            function submitPermanentDelete(ids, title, text) {
-                if (ids.length === 0) return;
-
-                bulkDeleteInputs.innerHTML = '';
-                ids.forEach(id => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = 'ids';
-                    input.value = id;
-                    bulkDeleteInputs.appendChild(input);
-                });
-
-                window.confirmAndSubmit(bulkDeleteForm, {
-                    title: title,
-                    text: text,
-                    confirmLabel: 'Kalıcı Olarak Sil'
-                });
+            detailPartyName.textContent = party;
+            if (email) {
+                detailPartyEmail.hidden = false;
+                detailPartyEmail.textContent = `<${email}>`;
+            } else {
+                detailPartyEmail.hidden = true;
             }
 
-            function submitRestore(ids, title, text) {
-                if (ids.length === 0) return;
-
-                bulkRestoreInputs.innerHTML = '';
-                ids.forEach(id => {
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = 'ids';
-                    input.value = id;
-                    bulkRestoreInputs.appendChild(input);
-                });
-
-                if (title && text) {
-                    window.confirmAndSubmit(bulkRestoreForm, { title, text, confirmLabel: 'Geri Yükle' });
-                } else {
-                    bulkRestoreForm.submit();
-                }
+            if (category === 'Giden') {
+                detailDirectionLine.innerHTML = `Gönderen: <strong>${currentUserName}</strong> · Alıcı: <strong>${party}</strong>`;
+            } else if (category === 'Taslak') {
+                detailDirectionLine.innerHTML = 'Kaynak: <strong>Taslaklar</strong>';
+            } else {
+                detailDirectionLine.innerHTML = `Alıcı: <strong>${currentUserName}</strong>`;
             }
 
-            restoreBtn?.addEventListener('click', function () {
-                submitRestore(getSelectedIds());
+            detailDate.textContent = date;
+
+            const tpl = document.getElementById(`mail-body-tpl-${id}`);
+            detailBody.innerHTML = tpl ? tpl.innerHTML : '';
+
+            detailPlaceholder.hidden = true;
+            detailView.hidden = false;
+            workspace.classList.add('has-active-mail');
+        }
+
+        if (activeItem) {
+            renderItem(activeItem);
+        }
+
+        items.forEach(item => {
+            item.addEventListener('click', function (e) {
+                if (e.target.closest('.split-item-check, .mail-check, button, a')) return;
+                renderItem(this);
+            });
+        });
+
+        function closeDetail() {
+            items.forEach(el => el.classList.remove('is-active'));
+            activeItem = null;
+            detailView.hidden = true;
+            detailPlaceholder.hidden = false;
+            workspace.classList.remove('has-active-mail');
+        }
+
+        detailCloseBtn?.addEventListener('click', closeDetail);
+        mobileBackBtn?.addEventListener('click', closeDetail);
+
+        function updateSelectionUi() {
+            const selected = getSelectedIds();
+            bulkActionsGroup.hidden = selected.length === 0;
+            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
+        }
+
+        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
+        selectAllCheckbox?.addEventListener('change', function () {
+            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
+            updateSelectionUi();
+        });
+
+        function submitPermanentDelete(ids, title, text) {
+            if (!ids || ids.length === 0) return;
+
+            bulkDeleteInputs.innerHTML = '';
+            ids.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = id;
+                bulkDeleteInputs.appendChild(input);
             });
 
-            deleteBtn?.addEventListener('click', function () {
-                const selectedIds = getSelectedIds();
-                submitPermanentDelete(
-                    selectedIds,
-                    'Öğeleri kalıcı olarak sil',
-                    `Seçili ${selectedIds.length} öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.`
-                );
+            window.confirmAndSubmit(bulkDeleteForm, {
+                title: title,
+                text: text,
+                confirmLabel: 'Kalıcı Olarak Sil'
+            });
+        }
+
+        function submitRestore(ids, title, text) {
+            if (!ids || ids.length === 0) return;
+
+            bulkRestoreInputs.innerHTML = '';
+            ids.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = id;
+                bulkRestoreInputs.appendChild(input);
             });
 
-            emptyTrashBtn?.addEventListener('click', function () {
-                const allIds = getCheckboxes().map(cb => cb.value);
-                submitPermanentDelete(
-                    allIds,
-                    'Çöp kutusunu boşalt',
-                    `Çöp kutusundaki tüm (${allIds.length}) öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.`
-                );
-            });
+            if (title && text) {
+                window.confirmAndSubmit(bulkRestoreForm, { title, text, confirmLabel: 'Geri Yükle' });
+            } else {
+                bulkRestoreForm.submit();
+            }
+        }
 
-            restoreAllBtn?.addEventListener('click', function () {
-                const allIds = getCheckboxes().map(cb => cb.value);
-                submitRestore(
-                    allIds,
-                    'Tümünü geri yükle',
-                    `Çöp kutusundaki tüm (${allIds.length}) öğe geri yüklenecek.`
-                );
-            });
-        })();
-    </script>
+        function restoreActive() {
+            if (!activeItem) return;
+            submitRestore([activeItem.dataset.id]);
+        }
+
+        function deleteActive() {
+            if (!activeItem) return;
+            submitPermanentDelete(
+                [activeItem.dataset.id],
+                'Öğeyi kalıcı olarak sil',
+                'Seçili öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.'
+            );
+        }
+
+        detailRestoreBtn?.addEventListener('click', restoreActive);
+        quickRestoreBtn?.addEventListener('click', restoreActive);
+        detailDeleteBtn?.addEventListener('click', deleteActive);
+        quickDeleteBtn?.addEventListener('click', deleteActive);
+
+        restoreBtn?.addEventListener('click', function () {
+            submitRestore(getSelectedIds());
+        });
+
+        deleteBtn?.addEventListener('click', function () {
+            const selectedIds = getSelectedIds();
+            submitPermanentDelete(
+                selectedIds,
+                'Öğeleri kalıcı olarak sil',
+                `Seçili ${selectedIds.length} öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.`
+            );
+        });
+
+        emptyTrashBtn?.addEventListener('click', function () {
+            const allIds = getCheckboxes().map(cb => cb.value);
+            submitPermanentDelete(
+                allIds,
+                'Çöp kutusunu boşalt',
+                `Çöp kutusundaki tüm (${allIds.length}) öğe kalıcı olarak silinecek. Bu işlem geri alınamaz.`
+            );
+        });
+
+        restoreAllBtn?.addEventListener('click', function () {
+            const allIds = getCheckboxes().map(cb => cb.value);
+            submitRestore(
+                allIds,
+                'Tümünü geri yükle',
+                `Çöp kutusundaki tüm (${allIds.length}) öğe geri yüklenecek.`
+            );
+        });
+    })();
+</script>

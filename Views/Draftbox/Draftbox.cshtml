@@ -1,11 +1,12 @@
-﻿@using MYAcademy_IdentityEmailProject.ViewModels
+﻿@using System.Globalization
+@using MYAcademy_IdentityEmailProject.ViewModels
 @model List<DraftMessageViewModel>
 
 @{
     ViewData["Title"] = "Taslaklar";
     Layout = "~/Views/MessageLayout/Index.cshtml";
 
-    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var tr = new CultureInfo("tr-TR");
     var allDrafts = Model ?? new List<DraftMessageViewModel>();
     var currentFilter = (ViewBag.CurrentFilter as string) ?? "all";
     var currentQuery = Context.Request.Query["q"].ToString();
@@ -21,10 +22,13 @@
         _ => allDrafts
     };
     var shownCount = filteredDrafts.Count;
+    var initialDraft = filteredDrafts.FirstOrDefault();
+    var initialSubject = string.IsNullOrWhiteSpace(initialDraft?.Subject) ? "(Konu yok)" : initialDraft.Subject;
+    var initialDate = initialDraft != null ? initialDraft.LastUpdated.ToString("dd MMMM yyyy, HH:mm", tr) : "";
 }
 
 @functions {
-    private static readonly System.Globalization.CultureInfo Tr = new System.Globalization.CultureInfo("tr-TR");
+    private static readonly CultureInfo Tr = new CultureInfo("tr-TR");
     private static readonly string[] AvatarClasses =
         { "avatar-sage", "avatar-mist", "avatar-sand", "avatar-peach", "avatar-stone", "avatar-rose" };
 
@@ -38,13 +42,10 @@
             : namePart.Substring(0, Math.Min(2, namePart.Length)).ToUpper(Tr);
     }
 
-    public string AvatarClass(string? email)
-    {
-        var sum = (email ?? "").Sum(c => (int)c);
-        return AvatarClasses[sum % AvatarClasses.Length];
-    }
+    public string AvatarClass(string? email) =>
+        AvatarClasses[(email ?? "").Sum(c => (int)c) % AvatarClasses.Length];
 
-    public string FormatDate(DateTime date)
+    public string FormatShortDate(DateTime date)
     {
         var today = DateTime.Today;
         if (date.Date == today) return date.ToString("HH:mm", Tr);
@@ -53,233 +54,393 @@
         return date.ToString("d MMM yyyy", Tr);
     }
 
-    public string Preview(string? text, int max = 160)
+    public string Preview(string? text, int max = 120)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
-        var decoded = System.Net.WebUtility.HtmlDecode(text);
-        var clean = System.Text.RegularExpressions.Regex.Replace(decoded, "<.*?>", " ").Trim();
+        var clean = System.Text.RegularExpressions.Regex.Replace(text, "<.*?>", " ");
+        clean = System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlDecode(clean).Trim(), @"\s+", " ");
         return clean.Length <= max ? clean : clean.Substring(0, max).TrimEnd() + "…";
     }
 }
 
-<main class="inbox-container">
-    <div class="inbox-header">
-        <div>
-            <h1 class="inbox-title">
-                Taslaklar
-                <span class="inbox-stat"><span id="totalCount">@totalCount</span> taslak</span>
-                <span class="inbox-stat is-unread"><span id="noRecipientStat">@noRecipientCount</span> alıcısız</span>
-            </h1>
-            <p class="inbox-subtitle">Henüz gönderilmemiş mesajlarınız. Düzenlemeye devam etmek için bir taslağa
-                tıklayın.</p>
+<main class="split-mail-workspace @(initialDraft != null ? "has-active-mail" : "")" id="splitMailWorkspace">
+    <!-- SOL PANEL: TASLAK LİSTESİ -->
+    <aside class="split-list-pane" aria-label="Taslaklar Listesi">
+        <div class="split-list-top">
+            <div class="split-list-header">
+                <h1 class="split-list-title">Taslaklar</h1>
+                <div class="d-flex align-items-center gap-1">
+                    <a asp-controller="Draftbox" asp-action="CreateMessage" class="icon-btn" data-bs-toggle="tooltip" data-bs-title="Yeni Mesaj" aria-label="Yeni Mesaj">
+                        <i class="bi bi-pencil-square"></i>
+                    </a>
+                    <a asp-action="Draftbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile" aria-label="Yenile">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </a>
+                </div>
             </div>
 
-            <div class="inbox-header-actions">
-                <a asp-controller="Draftbox" asp-action="CreateMessage" class="btn-compose">
-                    <i class="bi bi-pencil-square"></i>
-                    Yeni Mesaj
-                </a>
-                <span class="inbox-updated">
-                    <i class="bi bi-arrow-repeat me-1"></i>Son eşitleme: bugün @DateTime.Now.ToString("HH:mm", tr)
-                </span>
-            </div>
-        </div>
-        
-        <div class="inbox-filter-bar">
-            <div class="inbox-filters" role="tablist">
-                <a asp-action="Draftbox" asp-route-filter="all" asp-route-q="@currentQuery"
-                   class="inbox-filter @(currentFilter == "all" ? "active" : "")">
-                    Tümü <span class="filter-count">@totalCount</span>
-                </a>
-                <a asp-action="Draftbox" asp-route-filter="has-recipient" asp-route-q="@currentQuery"
-                   class="inbox-filter @(currentFilter == "has-recipient" ? "active" : "")">
-                    Alıcısı Hazır <span class="filter-count">@hasRecipientCount</span>
-                </a>
-                <a asp-action="Draftbox" asp-route-filter="no-recipient" asp-route-q="@currentQuery"
-                   class="inbox-filter @(currentFilter == "no-recipient" ? "active" : "")">
-                    Alıcısı Eksik <span class="filter-count">@noRecipientCount</span>
-                </a>
-            </div>
-
-            <form method="get" asp-action="Draftbox" class="inbox-search">
+            <form method="get" asp-action="Draftbox" class="split-list-search">
                 @if (currentFilter != "all")
                 {
                     <input type="hidden" name="filter" value="@currentFilter" />
                 }
-                <i class="bi bi-search"></i>
-                <input type="search" name="q" value="@currentQuery" id="draftboxSearch" placeholder="Taslaklarda ara…"
-                       aria-label="Taslaklarda ara">
+                <input type="search" name="q" value="@currentQuery" id="draftboxSearch" placeholder="Taslaklarda ara..." aria-label="Taslaklarda ara" autocomplete="off">
+                <button type="submit" class="split-search-btn" aria-label="Ara"><i class="bi bi-search"></i></button>
             </form>
-        </div>
 
-        <section class="inbox-panel">
-            <div class="inbox-toolbar" id="inboxToolbar">
-                <input class="form-check-input" type="checkbox" id="selectAll" data-bs-toggle="tooltip"
-                       data-bs-title="Tümünü seç" aria-label="Tümünü seç">
-                <span class="toolbar-divider"></span>
-
-                <button type="button" class="icon-btn bulk-action" id="deleteBtn" data-bs-toggle="tooltip"
-                        data-bs-title="Sil" aria-label="Sil">
-                    <i class="bi bi-trash3"></i>
-                </button>
-
-                <span class="toolbar-divider"></span>
-
-                <a asp-action="Draftbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile"
-                   aria-label="Yenile">
-                    <i class="bi bi-arrow-clockwise"></i>
+            <div class="split-list-tabs" role="tablist">
+                <a asp-action="Draftbox" asp-route-filter="all" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "all" ? "active" : "")">Tümü</a>
+                <a asp-action="Draftbox" asp-route-filter="has-recipient" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "has-recipient" ? "active" : "")">
+                    Alıcısı Hazır
+                    @if (hasRecipientCount > 0)
+                    {
+                        <span class="split-tab-badge">@hasRecipientCount</span>
+                    }
                 </a>
+                <a asp-action="Draftbox" asp-route-filter="no-recipient" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "no-recipient" ? "active" : "")">
+                    Alıcısı Eksik
+                    @if (noRecipientCount > 0)
+                    {
+                        <span class="split-tab-badge">@noRecipientCount</span>
+                    }
+                </a>
+            </div>
 
-                <span class="selection-info" id="selectionInfo"></span>
+            <div class="split-list-subbar">
+                <label class="split-select-all">
+                    <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Tümünü seç">
+                    <span>@shownCount taslak</span>
+                </label>
 
-                <div class="toolbar-pagination">
-                    <span id="paginationInfo">@(totalCount == 0 ? "0" : $"1–{totalCount}") / @totalCount</span>
-                    <button type="button" class="icon-btn" disabled aria-label="Önceki sayfa">
-                        <i class="bi bi-chevron-left"></i>
-                    </button>
-                    <button type="button" class="icon-btn" disabled aria-label="Sonraki sayfa">
-                        <i class="bi bi-chevron-right"></i>
+                <div class="split-bulk-actions" id="bulkActionsGroup" hidden>
+                    <span class="split-selection-count" id="selectionInfo"></span>
+                    <button type="button" class="icon-btn text-danger" id="bulkDeleteBtn" data-bs-toggle="tooltip" data-bs-title="Taslakları Sil">
+                        <i class="bi bi-trash3"></i>
                     </button>
                 </div>
             </div>
+        </div>
 
-            <ul class="mail-list" id="mailList">
-                @foreach (var item in filteredDrafts)
-                {
-                    var hasRecipient = !string.IsNullOrWhiteSpace(item.ReceiverEmail);
-                    var hasSubject = !string.IsNullOrWhiteSpace(item.Subject);
+        <ul class="split-mail-list" id="mailList">
+            @foreach (var item in filteredDrafts)
+            {
+                var isInitial = initialDraft != null && item.DraftId == initialDraft.DraftId;
+                var hasRecipient = !string.IsNullOrWhiteSpace(item.ReceiverEmail);
+                var hasSubject = !string.IsNullOrWhiteSpace(item.Subject);
+                var avatarCls = hasRecipient ? AvatarClass(item.ReceiverEmail) : "avatar-stone";
+                var fullDateStr = item.LastUpdated.ToString("dd MMMM yyyy, HH:mm", tr);
+                var editUrl = Url.Action("CreateMessage", new { id = item.DraftId }) ?? "#";
 
-                    <li class="mail-item" data-id="@item.DraftId"
-                        data-href="@Url.Action("CreateMessage", new { id = item.DraftId })">
-                        <label class="mail-select">
-                            <input class="form-check-input mail-check" type="checkbox" value="@item.DraftId"
-                                   aria-label="Taslağı seç">
+                <li class="split-mail-item @(isInitial ? "is-active" : "")"
+                    data-id="@item.DraftId"
+                    data-receiver="@(item.ReceiverEmail ?? "")"
+                    data-subject="@(item.Subject ?? "")"
+                    data-date="@fullDateStr"
+                    data-edit-url="@editUrl">
+
+                    <div class="split-item-left">
+                        <label class="split-item-check">
+                            <input class="form-check-input mail-check" type="checkbox" value="@item.DraftId" aria-label="Taslağı seç">
                         </label>
-
                         @if (hasRecipient)
                         {
-                            <span class="mail-avatar @AvatarClass(item.ReceiverEmail)">@Initials(item.ReceiverEmail)</span>
+                            <span class="split-item-avatar @avatarCls">@Initials(item.ReceiverEmail)</span>
                         }
                         else
                         {
-                            <span class="mail-avatar avatar-stone" aria-hidden="true"><i class="bi bi-person"></i></span>
+                            <span class="split-item-avatar avatar-stone" aria-hidden="true"><i class="bi bi-person"></i></span>
                         }
+                    </div>
 
-                        <span class="mail-sender text-truncate"
-                              title="@(hasRecipient ? item.ReceiverEmail : "Alıcı belirtilmemiş")">
-                            @if (hasRecipient)
-                            {
-                                @item.ReceiverEmail
-                            }
-                            else
-                            {
-                                <span class="text-muted fst-italic">Alıcı yok</span>
-                            }
-                        </span>
-
-                        <a asp-action="CreateMessage" asp-route-id="@item.DraftId" class="mail-body">
-                            <span class="mail-subject @(hasSubject ? "" : "text-muted fst-italic")">
-                                @(hasSubject ? item.Subject : "(Konu yok)")
+                    <div class="split-item-content">
+                        <div class="split-item-row-top">
+                            <span class="split-item-sender" title="@(hasRecipient ? item.ReceiverEmail : "Alıcı belirtilmemiş")">
+                                @if (hasRecipient)
+                                {
+                                    @item.ReceiverEmail
+                                }
+                                else
+                                {
+                                    <span class="text-muted fst-italic fw-normal">Alıcı yok</span>
+                                }
                             </span>
-                            <span class="mail-preview">@Preview(item.MessageDetail)</span>
-                        </a>
+                            <time class="split-item-date" datetime="@item.LastUpdated.ToString("s")" title="@fullDateStr">@FormatShortDate(item.LastUpdated)</time>
+                        </div>
+                        <div class="split-item-subject @(hasSubject ? "" : "text-muted fst-italic")">
+                            @(hasSubject ? item.Subject : "(Konu yok)")
+                        </div>
+                        <div class="split-item-preview">@Preview(item.MessageDetail)</div>
+                        <div class="split-item-footer">
+                            <span class="split-label-pill label-important"><span class="split-label-dot"></span>Taslak</span>
+                        </div>
+                    </div>
 
-                        <span class="mail-meta">
-                            <span class="mail-label label-important">Taslak</span>
-                            <time class="mail-date" datetime="@item.LastUpdated.ToString("s")"
-                                  title="@item.LastUpdated.ToString("dd MMMM yyyy HH:mm", tr)">@FormatDate(item.LastUpdated)</time>
-                        </span>
-                    </li>
-                }
-            </ul>
+                    <template id="draft-body-tpl-@item.DraftId">@(item.MessageDetail ?? "")</template>
+                </li>
+            }
+        </ul>
 
-            <div class="mail-empty" id="mailEmpty" @(shownCount == 0 ? "" : "hidden")>
-                <i class="bi bi-file-earmark-text"></i>
-                <strong>Kayıtlı taslak bulunmuyor</strong>
-                <span>@(totalCount == 0 ? "Yeni bir mesaj oluştururken yarıda bıraktığınız yazışmalar burada saklanır." :
-                                                                                                                                                                                "Seçili filtre veya aramayla eşleşen bir taslak yok.")</span>
-                </div>
+        <div class="split-mail-empty" id="mailEmpty" @(shownCount == 0 ? "" : "hidden")>
+            <i class="bi bi-file-earmark-text"></i>
+            <strong>Kayıtlı taslak bulunmuyor</strong>
+            <span>@(totalCount == 0 ? "Yarıda bıraktığınız mesajlar burada saklanır." : "Seçili filtre veya aramayla eşleşen taslak yok.")</span>
+        </div>
+    </aside>
 
-                <div class="inbox-footer">
-                    <span>Bu klasörde <span id="footerTotal">@shownCount</span> taslak gösteriliyor.</span>
-                    <span class="d-none d-sm-inline">Postane · Kurumsal E-posta</span>
-                </div>
-            </section>
-        </main>
+    <!-- SAĞ PANEL: TASLAK DÜZENLEYİCİ -->
+    <section class="split-detail-pane" aria-label="Taslak Düzenleme">
+        <div class="split-detail-placeholder" id="detailPlaceholder" @(initialDraft != null ? "hidden" : "")>
+            <div class="split-placeholder-icon"><i class="bi bi-file-earmark-text"></i></div>
+            <h3>Bir taslak seçin</h3>
+            <p>Düzenlemeye devam etmek veya göndermek için sol listeden bir taslak seçin ya da yeni mesaj oluşturun.</p>
+            <a asp-controller="Draftbox" asp-action="CreateMessage" class="btn-compose mt-2">
+                <i class="bi bi-pencil-square"></i> Yeni Mesaj Oluştur
+            </a>
+        </div>
 
-        <form asp-action="DeleteDrafts" method="post" id="bulkDeleteForm" style="display:none;">
-            <div id="bulkDeleteInputs"></div>
-        </form>
+        <div class="split-detail-view" id="detailView" @(initialDraft == null ? "hidden" : "")>
+            <div class="split-detail-toolbar">
+                <button type="button" class="split-pill-btn d-lg-none" id="mobileBackBtn"><i class="bi bi-arrow-left"></i><span>Geri</span></button>
+                <a href="@(initialDraft != null ? Url.Action("CreateMessage", new { id = initialDraft.DraftId }) : "#")" class="split-pill-btn" id="detailFullEditLink">
+                    <i class="bi bi-arrows-angle-expand"></i><span>Tam ekranda aç</span>
+                </a>
+                <button type="button" class="split-pill-btn is-danger" id="detailDeleteBtn">
+                    <i class="bi bi-trash3"></i><span>Taslağı sil</span>
+                </button>
+                <button type="button" class="icon-btn split-close-btn" id="detailCloseBtn" title="Kapat" aria-label="Kapat"><i class="bi bi-x-lg"></i></button>
+            </div>
 
-        <script>
-            (function () {
-                document.querySelectorAll('.mail-item').forEach(function (item) {
-                    item.addEventListener('click', function (e) {
-                        if (e.target.closest('.mail-select') || e.target.closest('.mail-check')) return;
-                        window.location.href = this.dataset.href;
-                    });
-                });
+            <div class="split-detail-scroll">
+                <header class="split-detail-header">
+                    <div class="split-detail-subject-row">
+                        <h2 class="split-detail-subject" id="detailSubject">@initialSubject</h2>
+                        <span class="split-label-pill label-important"><span class="split-label-dot"></span>Taslak</span>
+                    </div>
+                    <div class="split-detail-recipient-line mt-1">
+                        Son düzenleme: <strong id="detailDate">@initialDate</strong>
+                    </div>
+                </header>
 
-                const selectAllCheckbox = document.getElementById('selectAll');
-                const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
-                const deleteBtn = document.getElementById('deleteBtn');
-                const selectionInfo = document.getElementById('selectionInfo');
-                const toolbar = document.getElementById('inboxToolbar');
-                const bulkDeleteForm = document.getElementById('bulkDeleteForm');
-                const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
-                const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
+                <form asp-controller="Draftbox" asp-action="CreateMessage" method="post" id="inlineDraftForm" autocomplete="off" class="mt-3">
+                    <input type="hidden" name="DraftId" id="draftFormId" value="@(initialDraft?.DraftId)" />
 
-                function updateSelectionUi() {
-                    const selected = getSelectedIds();
-                    toolbar.classList.toggle('has-selection', selected.length > 0);
-                    selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
-                }
+                    <div class="compose-panel">
+                        <div class="compose-field">
+                            <label>Kimden</label>
+                            <span class="compose-from-badge">
+                                <i class="bi bi-envelope-check"></i>
+                                @(User.Identity?.Name ?? "—")
+                            </span>
+                        </div>
 
-                getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
-                selectAllCheckbox?.addEventListener('change', function () {
-                    getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
-                    updateSelectionUi();
-                });
+                        <div class="compose-field">
+                            <label for="draftFormReceiver">Kime</label>
+                            <div class="recipient-input-wrap">
+                                <input type="email" name="ReceiverEmail" id="draftFormReceiver" value="@(initialDraft?.ReceiverEmail ?? "")" required placeholder="ad.soyad@sirket.com" autocomplete="off">
+                            </div>
+                            <i class="bi bi-person field-icon"></i>
+                        </div>
 
-                document.querySelectorAll('.mail-star').forEach(function (btn) {
-                    btn.addEventListener('click', function (e) {
-                        e.stopPropagation();
+                        <div class="compose-field">
+                            <label for="draftFormSubject">Konu</label>
+                            <input type="text" name="Subject" id="draftFormSubject" value="@(initialDraft?.Subject ?? "")" required maxlength="200" placeholder="Mesajın konusu">
+                            <i class="bi bi-chat-left-text field-icon"></i>
+                        </div>
 
-                        const id = this.dataset.id;
-                        const item = this.closest('.mail-item');
-                        const icon = this.querySelector('i');
-                        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                        <div class="compose-body">
+                            <textarea name="MessageDetail" id="draftFormBody" required maxlength="5000" rows="10" placeholder="Mesajınızı yazın…">@(initialDraft?.MessageDetail ?? "")</textarea>
+                        </div>
 
-                        const formData = new FormData();
-                        formData.append('id', id);
-                        if (token) formData.append('__RequestVerificationToken', token);
+                        <div class="compose-actions">
+                            <button type="submit" name="action" value="send" class="btn-compose compose-send" id="draftSendBtn">
+                                <i class="bi bi-send-fill"></i> Gönder
+                            </button>
 
-                        fetch('/MessageActions/ToggleStar', { method: 'POST', body: formData })
-                            .then(res => res.json())
-                            .then(data => {
-                                item.dataset.starred = data.isStarred ? 'true' : 'false';
-                                icon.className = data.isStarred ? 'bi bi-star-fill' : 'bi bi-star';
-                            });
-                    });
-                });
-                deleteBtn?.addEventListener('click', function () {
-                    const selectedIds = getSelectedIds();
-                    if (selectedIds.length === 0) return;
+                            <button type="submit" name="action" value="draft" formnovalidate class="btn-app-light" id="draftSaveBtn">
+                                <i class="bi bi-save2"></i> Taslağı Kaydet
+                            </button>
 
-                    bulkDeleteInputs.innerHTML = '';
-                    selectedIds.forEach(id => {
-                        const input = document.createElement('input');
-                        input.type = 'hidden';
-                        input.name = 'ids';
-                        input.value = id;
-                        bulkDeleteInputs.appendChild(input);
-                    });
+                            <span class="compose-divider"></span>
+                            <span class="compose-counter" id="draftCharCounter">0 / 5000</span>
 
-                    window.confirmAndSubmit(bulkDeleteForm, {
-                        title: 'Taslakları sil',
-                        text: `Seçili ${selectedIds.length} taslak silinecek.`,
-                        confirmLabel: 'Sil'
-                    });
-                });
-            })();
-        </script>
+                            <span class="compose-hint">
+                                <kbd>Ctrl</kbd> + <kbd>Enter</kbd> ile gönder
+                            </span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</main>
+
+<form asp-action="DeleteDrafts" method="post" id="bulkDeleteForm" style="display:none;">
+    <div id="bulkDeleteInputs"></div>
+</form>
+
+<script src="~/js/recipient-autocomplete.js"></script>
+<script>
+    initRecipientAutocomplete(
+        document.getElementById('draftFormReceiver'),
+        '@Url.Action("SearchRecipients", "MessageActions")'
+    );
+
+    (function () {
+        const workspace = document.getElementById('splitMailWorkspace');
+        const items = Array.from(document.querySelectorAll('.split-mail-item'));
+        const detailPlaceholder = document.getElementById('detailPlaceholder');
+        const detailView = document.getElementById('detailView');
+        const detailSubject = document.getElementById('detailSubject');
+        const detailDate = document.getElementById('detailDate');
+        const detailFullEditLink = document.getElementById('detailFullEditLink');
+        const detailDeleteBtn = document.getElementById('detailDeleteBtn');
+        const detailCloseBtn = document.getElementById('detailCloseBtn');
+        const mobileBackBtn = document.getElementById('mobileBackBtn');
+
+        const form = document.getElementById('inlineDraftForm');
+        const draftFormId = document.getElementById('draftFormId');
+        const draftFormReceiver = document.getElementById('draftFormReceiver');
+        const draftFormSubject = document.getElementById('draftFormSubject');
+        const draftFormBody = document.getElementById('draftFormBody');
+        const draftSendBtn = document.getElementById('draftSendBtn');
+        const draftCharCounter = document.getElementById('draftCharCounter');
+
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const bulkActionsGroup = document.getElementById('bulkActionsGroup');
+        const selectionInfo = document.getElementById('selectionInfo');
+        const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+        const bulkDeleteForm = document.getElementById('bulkDeleteForm');
+        const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
+
+        let activeItem = document.querySelector('.split-mail-item.is-active');
+        let submitting = false;
+
+        function updateCounter() {
+            if (!draftFormBody || !draftCharCounter) return;
+            const len = draftFormBody.value.length;
+            const max = draftFormBody.maxLength || 5000;
+            draftCharCounter.textContent = `${len} / ${max}`;
+            draftCharCounter.classList.toggle('is-near-limit', len >= max * 0.9);
+        }
+
+        function renderDraft(item) {
+            if (!item) return;
+            items.forEach(el => el.classList.remove('is-active'));
+            item.classList.add('is-active');
+            activeItem = item;
+
+            const id = item.dataset.id;
+            const receiver = item.dataset.receiver || '';
+            const subject = item.dataset.subject || '';
+            const date = item.dataset.date || '';
+            const editUrl = item.dataset.editUrl || '#';
+            const tpl = document.getElementById(`draft-body-tpl-${id}`);
+            const bodyText = tpl ? tpl.content.textContent : '';
+
+            detailSubject.textContent = subject.trim() ? subject : '(Konu yok)';
+            detailDate.textContent = date;
+            if (detailFullEditLink) detailFullEditLink.href = editUrl;
+
+            draftFormId.value = id;
+            draftFormReceiver.value = receiver;
+            draftFormSubject.value = subject;
+            draftFormBody.value = bodyText;
+            updateCounter();
+
+            detailPlaceholder.hidden = true;
+            detailView.hidden = false;
+            workspace.classList.add('has-active-mail');
+        }
+
+        if (activeItem) {
+            renderDraft(activeItem);
+        } else {
+            updateCounter();
+        }
+
+        draftFormBody?.addEventListener('input', updateCounter);
+        draftFormSubject?.addEventListener('input', function () {
+            detailSubject.textContent = this.value.trim() ? this.value : '(Konu yok)';
+        });
+
+        items.forEach(item => {
+            item.addEventListener('click', function (e) {
+                if (e.target.closest('.split-item-check, .mail-check, button, a')) return;
+                renderDraft(this);
+            });
+        });
+
+        function closeDetail() {
+            items.forEach(el => el.classList.remove('is-active'));
+            activeItem = null;
+            detailView.hidden = true;
+            detailPlaceholder.hidden = false;
+            workspace.classList.remove('has-active-mail');
+        }
+
+        detailCloseBtn?.addEventListener('click', closeDetail);
+        mobileBackBtn?.addEventListener('click', closeDetail);
+
+        form?.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                form.requestSubmit(draftSendBtn);
+            }
+        });
+
+        form?.addEventListener('submit', (e) => {
+            if (e.submitter?.value !== 'draft' && !form.checkValidity()) return;
+            if (submitting) {
+                e.preventDefault();
+                return;
+            }
+            submitting = true;
+            if (e.submitter?.value === 'send') {
+                draftSendBtn.disabled = true;
+                draftSendBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Gönderiliyor…</span>';
+            }
+        });
+
+        function submitDelete(ids) {
+            if (!ids || ids.length === 0) return;
+            bulkDeleteInputs.innerHTML = '';
+            ids.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids';
+                input.value = id;
+                bulkDeleteInputs.appendChild(input);
+            });
+
+            window.confirmAndSubmit(bulkDeleteForm, {
+                title: 'Taslakları sil',
+                text: `Seçili ${ids.length} taslak kalıcı olarak silinecek.`,
+                confirmLabel: 'Sil'
+            });
+        }
+
+        detailDeleteBtn?.addEventListener('click', function () {
+            if (!activeItem) return;
+            submitDelete([activeItem.dataset.id]);
+        });
+
+        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
+        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
+
+        function updateSelectionUi() {
+            const selected = getSelectedIds();
+            bulkActionsGroup.hidden = selected.length === 0;
+            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
+        }
+
+        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
+        selectAllCheckbox?.addEventListener('change', function () {
+            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
+            updateSelectionUi();
+        });
+
+        bulkDeleteBtn?.addEventListener('click', function () {
+            submitDelete(getSelectedIds());
+        });
+    })();
+</script>
