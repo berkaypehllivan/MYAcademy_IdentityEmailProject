@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using MYAcademy_IdentityEmailProject.Entities;
 using MYAcademy_IdentityEmailProject.Extensions;
 using MYAcademy_IdentityEmailProject.Models;
-using MYAcademy_IdentityEmailProject.Services;
+using MYAcademy_IdentityEmailProject.Services.Abstract;
 using System.Security.Cryptography;
 
 namespace MYAcademy_IdentityEmailProject.Controllers;

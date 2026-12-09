@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using MYAcademy_IdentityEmailProject.Context;
 using MYAcademy_IdentityEmailProject.Entities;
-using MYAcademy_IdentityEmailProject.Services;
 using MYAcademy_IdentityEmailProject.Services.Abstract;
 using MYAcademy_IdentityEmailProject.Services.Concrete;
 using MYAcademy_IdentityEmailProject.Services.Shared;
@@ -52,6 +51,7 @@ builder.Services.AddScoped<ITrashboxService, TrashboxService>();
 builder.Services.AddScoped<IStarredboxService, StarredboxService>();
 builder.Services.AddScoped<IDraftboxService, DraftboxService>();
 builder.Services.AddScoped<IMessageActionsService, MessageActionsService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 var app = builder.Build();
 

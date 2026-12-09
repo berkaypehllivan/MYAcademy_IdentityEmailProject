@@ -4,6 +4,19 @@
 
 <!DOCTYPE html>
 <html lang="tr">
+<script>
+        (function () {
+            if (localStorage.getItem('sidebarCollapsed') === 'true') {
+                document.documentElement.classList.add('sidebar-is-collapsed');
+            }
+            document.documentElement.classList.add('no-transitions');
+            window.addEventListener('DOMContentLoaded', function () {
+                requestAnimationFrame(function () {
+                    document.documentElement.classList.remove('no-transitions');
+                });
+            });
+        })();
+    </script>
     @await Component.InvokeAsync("_MessageLayoutStyleComponentPartial")
 <body>
 

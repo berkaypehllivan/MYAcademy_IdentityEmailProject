@@ -11,10 +11,12 @@ namespace MYAcademy_IdentityEmailProject.Controllers;
 public class LoginController : Controller
 {
     private readonly SignInManager<AppUser> _signInManager;
+    private readonly UserManager<AppUser> _userManager;
 
-    public LoginController(SignInManager<AppUser> signInManager)
+    public LoginController(SignInManager<AppUser> signInManager, UserManager<AppUser> userManager)
     {
         _signInManager = signInManager;
+        _userManager = userManager;
     }
 
     public IActionResult SignIn()
@@ -25,9 +27,18 @@ public class LoginController : Controller
     [HttpPost]
     public async Task<IActionResult> SignIn(UserLoginViewModel userLoginViewModel)
     {
+        if (!ModelState.IsValid)
+            return View(userLoginViewModel);
+
+        var user = await _userManager.FindByEmailAsync(userLoginViewModel.Email);
+        if (user is null)
+        {
+            ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
+            return View(userLoginViewModel);
+        }
 
         var result = await _signInManager.PasswordSignInAsync(
-            userLoginViewModel.Email,
+            user.UserName!,
             userLoginViewModel.Password,
             userLoginViewModel.RememberMe,
             lockoutOnFailure: true);

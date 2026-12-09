@@ -4,23 +4,24 @@
     var isEditingDraft = Model.DraftId.HasValue;
     ViewData["Title"] = isEditingDraft ? "Taslağı Düzenle" : "Yeni Mesaj";
     Layout = "~/Views/MessageLayout/Index.cshtml";
-
 }
 
 <main class="inbox-container">
-
-    <div class="message-detail-topbar">
+    <div class="split-detail-toolbar mb-3">
         <a asp-controller="@(isEditingDraft ? "Draftbox" : "Inbox")"
-           asp-action="@(isEditingDraft ? "Draftbox" : "Inbox")" class="message-back-btn">
+           asp-action="@(isEditingDraft ? "Draftbox" : "Inbox")" class="split-pill-btn" id="backLink">
             <i class="bi bi-arrow-left"></i>
-            @(isEditingDraft ? "Taslaklara Dön" : "Gelen Kutusuna Dön")
+            <span>@(isEditingDraft ? "Taslaklara Dön" : "Gelen Kutusuna Dön")</span>
         </a>
+
+        <span class="ms-auto text-muted small fw-medium">
+            @(isEditingDraft ? "Taslak Düzenleniyor" : "Yeni E-posta Oluştur")
+        </span>
     </div>
 
     <form asp-action="CreateMessage" method="post" id="composeForm" autocomplete="off">
         <input type="hidden" asp-for="DraftId" />
         <section class="inbox-panel compose-panel">
-
             <div asp-validation-summary="ModelOnly" class="compose-validation-summary"></div>
 
             <!-- Gönderen -->
@@ -65,14 +66,15 @@
                     <i class="bi bi-send-fill"></i> Gönder
                 </button>
 
-                <button type="submit" name="action" value="draft" formnovalidate class="btn-compose compose-send">
+                <button type="submit" name="action" value="draft" formnovalidate class="btn-app-light" id="saveDraftBtn">
                     <i class="bi bi-save2"></i> Taslağı Kaydet
                 </button>
 
-                <a asp-controller="Inbox" asp-action="Inbox" class="icon-btn" id="discardBtn" data-bs-toggle="tooltip"
-                   data-bs-title="Taslağı Sil ve Vazgeç" aria-label="Vazgeç">
+                <button type="button" class="split-pill-btn is-danger" id="discardBtn" data-bs-toggle="tooltip"
+                        data-bs-title="@(isEditingDraft ? "Taslağı Sil" : "Vazgeç")">
                     <i class="bi bi-trash3"></i>
-                </a>
+                    <span>@(isEditingDraft ? "Taslağı Sil" : "Vazgeç")</span>
+                </button>
 
                 <span class="compose-divider"></span>
                 <span class="compose-counter" id="charCounter">0 / 5000</span>
@@ -83,6 +85,13 @@
             </div>
         </section>
     </form>
+
+    @if (isEditingDraft)
+    {
+        <form asp-controller="Draftbox" asp-action="DeleteDrafts" method="post" id="deleteDraftForm" style="display:none;">
+            <input type="hidden" name="ids" value="@Model.DraftId" />
+        </form>
+    }
 </main>
 
 <script src="~/js/recipient-autocomplete.js"></script>
@@ -91,21 +100,20 @@
         document.querySelector('[name="ReceiverEmail"]'),
         '@Url.Action("SearchRecipients", "MessageActions")'
     );
-</script>
 
-<script>
     (function () {
         const form = document.getElementById('composeForm');
         const sendBtn = document.getElementById('sendBtn');
         const textarea = form.querySelector('textarea');
         const counter = document.getElementById('charCounter');
         const discardBtn = document.getElementById('discardBtn');
-        const backLink = document.querySelector('.message-back-btn');
+        const backLink = document.getElementById('backLink');
+        const deleteDraftForm = document.getElementById('deleteDraftForm');
         let submitting = false;
 
         const updateCounter = () => {
             const len = textarea.value.length;
-            const max = textarea.maxLength;
+            const max = textarea.maxLength || 5000;
             counter.textContent = `${len} / ${max}`;
             counter.classList.toggle('is-near-limit', len >= max * 0.9);
         };
@@ -115,37 +123,61 @@
         form.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                 e.preventDefault();
-                form.requestSubmit();
+                form.requestSubmit(sendBtn);
             }
         });
 
         form.addEventListener('submit', (e) => {
-            if (!form.checkValidity()) return;
+            if (e.submitter?.value !== 'draft' && !form.checkValidity()) return;
             if (submitting) {
                 e.preventDefault();
                 return;
             }
             submitting = true;
-            sendBtn.disabled = true;
-            sendBtn.innerHTML = '<span class="spinner-border" role="status" aria-hidden="true"></span><span>Gönderiliyor…</span>';
+            if (e.submitter?.value === 'send') {
+                sendBtn.disabled = true;
+                sendBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Gönderiliyor…</span>';
+            }
         });
 
         const isDirty = () =>
             [...form.querySelectorAll('input[type=email], input[type=text], textarea')]
                 .some(el => el.value.trim() !== '');
 
-        backLink?.addEventListener('click', (e) => {
-            if (!isDirty()) return; // kaydedecek bir şey yok, normal navigasyona izin ver
-            e.preventDefault();
-            autoSaveAndNavigate(backLink.href);
-        });
-
-        // Vazgeç / Taslağı Sil: bu hâlâ bilinçli bir iptal işlemi, otomatik KAYDETMİYORUZ
-        discardBtn.addEventListener('click', (e) => {
-            if (isDirty() && !confirm('Yazdığınız mesaj silinecek. Emin misiniz?')) {
-                e.preventDefault();
+        const saveDraftAndRedirect = async (targetUrl) => {
+            if (typeof window.autoSaveAndNavigate === 'function') {
+                window.autoSaveAndNavigate(targetUrl);
                 return;
             }
+            if (submitting) return;
             submitting = true;
-        })();
+            try {
+                const formData = new FormData(form);
+                formData.set('action', 'draft');
+                await fetch(form.action, { method: 'POST', body: formData });
+            } finally {
+                window.location.href = targetUrl;
+            }
+        };
+
+        backLink?.addEventListener('click', (e) => {
+            if (!isDirty()) return;
+            e.preventDefault();
+            saveDraftAndRedirect(backLink.href);
+        });
+
+        discardBtn?.addEventListener('click', () => {
+            if (deleteDraftForm) {
+                window.confirmAndSubmit(deleteDraftForm, {
+                    title: 'Taslağı sil',
+                    text: 'Bu taslak kalıcı olarak silinecek.',
+                    confirmLabel: 'Sil'
+                });
+                return;
+            }
+            if (isDirty() && !confirm('Yazdığınız mesaj silinecek. Emin misiniz?')) return;
+            submitting = true;
+            window.location.href = backLink.href;
+        });
+    })();
 </script>

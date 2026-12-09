@@ -12,6 +12,7 @@
     var currentQuery = Context.Request.Query["q"].ToString();
 
     var totalCount = allMessages.Count;
+    var starredCount = allMessages.Count(x => x.IsStarred);
 
     var categories = allMessages
         .Where(m => !string.IsNullOrWhiteSpace(m.CategoryName))
@@ -21,12 +22,18 @@
 
     var filteredMessages = currentFilter switch
     {
+        "starred" => allMessages.Where(x => x.IsStarred).ToList(),
         var f when f.StartsWith("cat:") => allMessages
             .Where(x => string.Equals(x.CategoryName?.Trim(), f.Substring(4), StringComparison.OrdinalIgnoreCase))
             .ToList(),
         _ => allMessages
     };
     var shownCount = filteredMessages.Count;
+    var initialMail = filteredMessages.FirstOrDefault();
+
+    var initialSubject = initialMail?.Subject ?? "";
+    var initialDate = initialMail != null ? initialMail.SendDate.ToString("dd MMMM yyyy, HH:mm", tr) : "";
+    var initialPreviewMeta = initialMail != null ? $"{initialMail.ReceiverFullName} — {initialDate}" : "";
 }
 
 @functions {
@@ -37,20 +44,16 @@
     public string Initials(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return "?";
-
         var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0) return "?";
         if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length)).ToUpper(Tr);
         return (parts[0][0].ToString() + parts[^1][0]).ToUpper(Tr);
     }
 
-    public string AvatarClass(string? email)
-    {
-        var sum = (email ?? "").Sum(c => (int)c);
-        return AvatarClasses[sum % AvatarClasses.Length];
-    }
+    public string AvatarClass(string? email) =>
+        AvatarClasses[(email ?? "").Sum(c => (int)c) % AvatarClasses.Length];
 
-    public string FormatDate(DateTime date)
+    public string FormatShortDate(DateTime date)
     {
         var today = DateTime.Today;
         if (date.Date == today) return date.ToString("HH:mm", Tr);
@@ -59,10 +62,11 @@
         return date.ToString("d MMM yyyy", Tr);
     }
 
-    public string Preview(string? text, int max = 160)
+    public string Preview(string? text, int max = 120)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
-        var clean = System.Text.RegularExpressions.Regex.Replace(text, "<.*?>", " ").Trim();
+        var clean = System.Text.RegularExpressions.Regex.Replace(text, "<.*?>", " ");
+        clean = System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlDecode(clean).Trim(), @"\s+", " ");
         return clean.Length <= max ? clean : clean.Substring(0, max).TrimEnd() + "…";
     }
 
@@ -77,118 +81,214 @@
     };
 }
 
-<main class="inbox-container">
-    <div class="inbox-header">
-        <div>
-            <h1 class="inbox-title">
-                Giden Kutusu
-                <span class="inbox-stat"><span id="totalCount">@totalCount</span> mesaj</span>
-            </h1>
-            <p class="inbox-subtitle">Gönderdiğiniz mesajları görüntüleyin ve yönetin.</p>
-        </div>
+<main class="split-mail-workspace @(initialMail != null ? "has-active-mail" : "")" id="splitMailWorkspace">
+    <!-- SOL PANEL: LİSTE -->
+    <aside class="split-list-pane" aria-label="Giden Kutusu Listesi">
+        <div class="split-list-top">
+            <div class="split-list-header">
+                <h1 class="split-list-title">Giden Kutusu</h1>
+                <div class="d-flex align-items-center gap-1">
+                    <a asp-controller="Draftbox" asp-action="CreateMessage" class="icon-btn" data-bs-toggle="tooltip" data-bs-title="Yeni Mesaj" aria-label="Yeni Mesaj">
+                        <i class="bi bi-pencil-square"></i>
+                    </a>
+                    <a asp-action="Sendbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile" aria-label="Yenile">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </a>
+                </div>
+            </div>
 
-        <div class="inbox-header-actions">
-            <a asp-controller="Draftbox" asp-action="CreateMessage" class="btn-compose">
-                <i class="bi bi-pencil-square"></i>
-                Yeni Mesaj
-            </a>
-            <span class="inbox-updated">
-                <i class="bi bi-arrow-repeat me-1"></i>Son eşitleme: bugün @DateTime.Now.ToString("HH:mm", tr)
-            </span>
-        </div>
-    </div>
+            <form method="get" asp-action="Sendbox" class="split-list-search">
+                @if (currentFilter != "all")
+                {
+                    <input type="hidden" name="filter" value="@currentFilter" />
+                }
+                <input type="search" name="q" value="@currentQuery" id="sendboxSearch" placeholder="Giden kutusunda ara..." aria-label="Giden kutusunda ara" autocomplete="off">
+                <button type="submit" class="split-search-btn" aria-label="Ara"><i class="bi bi-search"></i></button>
+            </form>
 
-    <div class="inbox-filter-bar">
-        <div class="inbox-filters" role="tablist">
-            <a asp-action="Sendbox" asp-route-filter="all" asp-route-q="@currentQuery"
-               class="inbox-filter @(currentFilter == "all" ? "active" : "")">
-                Tümü <span class="filter-count">@totalCount</span>
-            </a>
-        </div>
+            <div class="split-list-tabs" role="tablist">
+                <a asp-action="Sendbox" asp-route-filter="all" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "all" ? "active" : "")">Tümü</a>
+                <a asp-action="Sendbox" asp-route-filter="starred" asp-route-q="@currentQuery" class="split-tab @(currentFilter == "starred" ? "active" : "")">
+                    Yıldızlı
+                    @if (starredCount > 0)
+                    {
+                        <span class="split-tab-badge" id="starredBadge">@starredCount</span>
+                    }
+                </a>
+                @foreach (var cat in categories)
+                {
+                    var catFilter = $"cat:{cat.Name}";
+                    <a asp-action="Sendbox" asp-route-filter="@catFilter" asp-route-q="@currentQuery"
+                       class="split-tab @(string.Equals(currentFilter, catFilter, StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                        @cat.Name
+                    </a>
+                }
+            </div>
 
-        <form method="get" asp-action="Sendbox" class="inbox-search">
-            @if (currentFilter != "all")
-            {
-                <input type="hidden" name="filter" value="@currentFilter" />
-            }
-            <i class="bi bi-search"></i>
-            <input type="search" name="q" value="@currentQuery" id="sendboxSearch" placeholder="Giden kutusunda ara..."
-                   aria-label="Giden kutusunda ara">
-        </form>
-    </div>
+            <div class="split-list-subbar">
+                <label class="split-select-all">
+                    <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Tümünü seç">
+                    <span>@shownCount mesaj</span>
+                </label>
 
-    <section class="inbox-panel">
-        <div class="inbox-toolbar" id="inboxToolbar">
-            <input class="form-check-input" type="checkbox" id="selectAll" data-bs-toggle="tooltip"
-                   data-bs-title="Tümünü seç" aria-label="Tümünü seç">
-            <span class="toolbar-divider"></span>
-            <button type="button" class="icon-btn bulk-action" id="deleteBtn" data-bs-toggle="tooltip"
-                    data-bs-title="Çöp Kutusuna Taşı" aria-label="Çöp Kutusuna Taşı">
-                <i class="bi bi-trash3"></i>
-            </button>
-            <span class="toolbar-divider"></span>
-            <a asp-action="Sendbox" class="icon-btn" id="refreshBtn" data-bs-toggle="tooltip" data-bs-title="Yenile"
-               aria-label="Yenile">
-                <i class="bi bi-arrow-clockwise"></i>
-            </a>
-            <span class="selection-info" id="selectionInfo"></span>
-            <div class="toolbar-pagination">
-                <span id="paginationInfo">@(totalCount == 0 ? "0" : $"1–{totalCount}") / @totalCount</span>
-                <button type="button" class="icon-btn" disabled aria-label="Önceki sayfa">
-                    <i class="bi bi-chevron-left"></i>
-                </button>
-                <button type="button" class="icon-btn" disabled aria-label="Sonraki sayfa">
-                    <i class="bi bi-chevron-right"></i>
-                </button>
+                <div class="split-bulk-actions" id="bulkActionsGroup" hidden>
+                    <span class="split-selection-count" id="selectionInfo"></span>
+                    <button type="button" class="icon-btn text-danger" id="bulkDeleteBtn" data-bs-toggle="tooltip" data-bs-title="Çöp Kutusuna Taşı">
+                        <i class="bi bi-trash3"></i>
+                    </button>
+                </div>
             </div>
         </div>
 
-        <ul class="mail-list" id="mailList">
+        <ul class="split-mail-list" id="mailList">
             @foreach (var mail in filteredMessages)
             {
-                var categoryName = mail.CategoryName?.Trim();
+                var isInitial = initialMail != null && mail.MessageId == initialMail.MessageId;
+                var avatarCls = AvatarClass(mail.ReceiverEmail);
+                var initials = Initials(mail.ReceiverFullName);
+                var labelCls = LabelClass(mail.CategoryName);
+                var fullDateStr = mail.SendDate.ToString("dd MMMM yyyy, HH:mm", tr);
+                var displaySubject = string.IsNullOrWhiteSpace(mail.Subject) ? "(Konu yok)" : mail.Subject;
 
-                <li class="mail-item" data-id="@mail.MessageId"
-                    data-href="@Url.RouteUrl("MessageDetailByBox", new { box = "Sendbox", id = mail.MessageId })"
-                    data-starred="@(mail.IsStarred ? "true" : "false")">
-                    <label class="mail-select">
-                        <input class="form-check-input mail-check" type="checkbox" value="@mail.MessageId"
-                               aria-label="Mesajı seç">
-                    </label>
-                    <button type="button" class="mail-star" data-id="@mail.MessageId" aria-label="Yıldızla"
-                            data-bs-toggle="tooltip" data-bs-title="Yıldızla">
+                <li class="split-mail-item @(isInitial ? "is-active" : "")"
+                    data-id="@mail.MessageId"
+                    data-starred="@(mail.IsStarred ? "true" : "false")"
+                    data-receiver="@mail.ReceiverFullName"
+                    data-email="@mail.ReceiverEmail"
+                    data-subject="@displaySubject"
+                    data-date="@fullDateStr"
+                    data-category="@(mail.CategoryName ?? "")"
+                    data-label-class="@labelCls"
+                    data-avatar-class="@avatarCls"
+                    data-initials="@initials">
+
+                    <div class="split-item-left">
+                        <label class="split-item-check">
+                            <input class="form-check-input mail-check" type="checkbox" value="@mail.MessageId" aria-label="Mesajı seç">
+                        </label>
+                        <span class="split-item-avatar @avatarCls">@initials</span>
+                    </div>
+
+                    <div class="split-item-content">
+                        <div class="split-item-row-top">
+                            <span class="split-item-sender" title="@mail.ReceiverEmail">
+                                <span class="text-muted fw-normal">Kime:</span> @mail.ReceiverFullName
+                            </span>
+                            <time class="split-item-date" datetime="@mail.SendDate.ToString("s")" title="@fullDateStr">@FormatShortDate(mail.SendDate)</time>
+                        </div>
+                        <div class="split-item-subject">@displaySubject</div>
+                        <div class="split-item-preview">@Preview(mail.MessageDetail)</div>
+                        @if (!string.IsNullOrEmpty(mail.CategoryName))
+                        {
+                            <div class="split-item-footer">
+                                <span class="split-label-pill @labelCls"><span class="split-label-dot"></span>@mail.CategoryName</span>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="button" class="split-item-star" data-id="@mail.MessageId" aria-label="Yıldızla">
                         <i class="bi @(mail.IsStarred ? "bi-star-fill" : "bi-star")"></i>
                     </button>
-                    <span class="mail-avatar @AvatarClass(mail.ReceiverEmail)">@Initials(mail.ReceiverFullName)</span>
-                    <span class="mail-sender" title="@mail.ReceiverEmail">
-                        <span class="text-muted">Kime:</span> @mail.ReceiverFullName
-                    </span>
-                    <a asp-route="MessageDetailByBox" asp-route-box="Sendbox" asp-route-id="@mail.MessageId"
-                       class="mail-body">
-                        <span class="mail-subject">@mail.Subject</span>
-                        <span class="mail-preview">@Preview(mail.MessageDetail)</span>
-                    </a>
-                    <span class="mail-meta">
-                        @if (!string.IsNullOrEmpty(categoryName))
-                        {
-                            <span class="mail-label @LabelClass(categoryName)">@categoryName</span>
-                        }
-                        <time class="mail-date" datetime="@mail.SendDate.ToString("s")"
-                              title="@mail.SendDate.ToString("dd MMMM yyyy HH:mm", tr)">@FormatDate(mail.SendDate)</time>
-                    </span>
+
+                    <template id="mail-body-tpl-@mail.MessageId">@Html.Raw(mail.MessageDetail)</template>
                 </li>
             }
         </ul>
 
-        <div class="mail-empty" id="mailEmpty" @(shownCount == 0 ? "" : "hidden")>
+        <div class="split-mail-empty" id="mailEmpty" @(shownCount == 0 ? "" : "hidden")>
             <i class="bi bi-send"></i>
             <strong>Mesaj bulunamadı</strong>
-            @(totalCount == 0 ? "Henüz gönderilmiş bir mesajınız yok." : "Seçili filtre veya aramayla eşleşen bir mesaj yok.")
+            <span>@(totalCount == 0 ? "Henüz gönderilmiş bir mesajınız yok." : "Seçili filtre veya aramayla eşleşen mesaj yok.")</span>
+        </div>
+    </aside>
+
+    <!-- SAĞ PANEL: SEÇİLİ MESAJ İÇERİĞİ -->
+    <section class="split-detail-pane" aria-label="Mesaj İçeriği">
+        <div class="split-detail-placeholder" id="detailPlaceholder" @(initialMail != null ? "hidden" : "")>
+            <div class="split-placeholder-icon"><i class="bi bi-send-check"></i></div>
+            <h3>Bir mesaj seçin</h3>
+            <p>İçeriğini görüntülemek, iletmek veya yönetmek için sol listeden gönderilmiş bir e-posta seçin.</p>
         </div>
 
-        <div class="inbox-footer">
-            <span>Bu klasörde <span id="footerTotal">@shownCount</span> mesaj gösteriliyor.</span>
-            <span class="d-none d-sm-inline">Mesajlar 30 gün sonra arşive taşınır.</span>
+        <div class="split-detail-view" id="detailView" @(initialMail == null ? "hidden" : "")>
+            <div class="split-detail-toolbar">
+                <button type="button" class="split-pill-btn d-lg-none" id="mobileBackBtn"><i class="bi bi-arrow-left"></i><span>Geri</span></button>
+                <button type="button" class="split-pill-btn @(initialMail?.IsStarred == true ? "is-starred" : "")" id="detailToggleStarBtn">
+                    <i class="bi @(initialMail?.IsStarred == true ? "bi-star-fill" : "bi-star")" id="detailStarIcon"></i>
+                    <span id="detailStarText">@(initialMail?.IsStarred == true ? "Yıldızı kaldır" : "Yıldızla")</span>
+                </button>
+                <button type="button" class="split-pill-btn" id="detailForwardTopBtn"><i class="bi bi-forward"></i><span>İlet</span></button>
+                <button type="button" class="split-pill-btn is-danger" id="detailDeleteBtn"><i class="bi bi-trash3"></i><span>Sil</span></button>
+                <button type="button" class="icon-btn split-close-btn" id="detailCloseBtn" title="Kapat" aria-label="Kapat"><i class="bi bi-x-lg"></i></button>
+            </div>
+
+            <div class="split-detail-scroll">
+                <header class="split-detail-header">
+                    <div class="split-detail-subject-row">
+                        <h2 class="split-detail-subject" id="detailSubject">@initialSubject</h2>
+                        <span class="split-starred-badge" id="detailStarredBadge" @(initialMail?.IsStarred == true ? "" : "hidden")>
+                            <i class="bi bi-star-fill"></i> Yıldızlı
+                        </span>
+                    </div>
+
+                    <div class="split-detail-labels" id="detailLabelsRow" @(string.IsNullOrEmpty(initialMail?.CategoryName) ? "hidden" : "")>
+                        <span class="split-label-pill @(initialMail != null ? LabelClass(initialMail.CategoryName) : "label-work")" id="detailCategoryChip">
+                            <span class="split-label-dot"></span><span id="detailCategoryText">@(initialMail?.CategoryName ?? "")</span>
+                        </span>
+                    </div>
+
+                    <div class="split-detail-meta">
+                        <span class="split-detail-avatar @(initialMail != null ? AvatarClass(initialMail.ReceiverEmail) : "avatar-sage")" id="detailAvatar">
+                            @(initialMail != null ? Initials(initialMail.ReceiverFullName) : "")
+                        </span>
+                        <div class="split-detail-meta-info">
+                            <div class="split-detail-sender-line">
+                                <span class="split-detail-sender-name" id="detailReceiverName">@(initialMail?.ReceiverFullName ?? "")</span>
+                                <span class="split-detail-sender-email" id="detailReceiverEmail"><@(initialMail?.ReceiverEmail ?? "")></span>
+                            </div>
+                            <div class="split-detail-recipient-line">
+                                Gönderen: <strong>@(User.Identity?.Name ?? "Ben")</strong> · Alıcı: <strong id="detailRecipientLabel">@(initialMail?.ReceiverFullName ?? "")</strong>
+                            </div>
+                        </div>
+                        <time class="split-detail-date" id="detailDate">@initialDate</time>
+                    </div>
+                </header>
+
+                <article class="split-detail-body" id="detailBody"></article>
+
+                <div class="message-quick-footer" id="detailQuickFooter">
+                    <button type="button" class="btn-toolbar-action is-primary" id="quickForwardBtn">
+                        <i class="bi bi-forward"></i> İlet
+                    </button>
+                </div>
+
+                <!-- Satır İçi İletme Formu -->
+                <div class="forward-composer" id="inlineForwardComposer">
+                    <form asp-controller="Message" asp-action="Forward" method="post">
+                        <input type="hidden" name="OriginalMessageId" id="forwardOriginalMessageId" value="@(initialMail?.MessageId)" />
+                        <input type="hidden" name="Box" value="Sendbox" />
+                        <div class="reply-composer-box">
+                            <div class="reply-composer-head forward-composer-to-row">
+                                <i class="bi bi-forward-fill text-muted"></i>
+                                <label for="forwardTo" class="mb-0 fw-medium">Kime:</label>
+                                <div class="recipient-input-wrap">
+                                    <input type="email" id="forwardTo" name="To" class="inline-recipient-input" placeholder="ad.soyad@sirket.com" required autocomplete="off" />
+                                </div>
+                            </div>
+                            <textarea id="forwardNote" name="Note" rows="4" placeholder="İletirken eklemek istediğiniz kısa not (opsiyonel)…"></textarea>
+                            <div class="forward-inline-preview">
+                                <div class="forward-preview-label">İletilecek mesaj</div>
+                                <div class="forward-preview-subject" id="forwardPreviewSubject">@initialSubject</div>
+                                <div class="forward-preview-meta" id="forwardPreviewMeta">@initialPreviewMeta</div>
+                            </div>
+                        </div>
+                        <div class="reply-composer-actions">
+                            <button type="submit" class="btn-compose"><i class="bi bi-forward-fill"></i> Mesajı İlet</button>
+                            <button type="button" class="btn-app-light" id="cancelForwardBtn">Vazgeç</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </section>
 </main>
@@ -197,63 +297,200 @@
     <div id="bulkDeleteInputs"></div>
 </form>
 
+<script src="~/js/recipient-autocomplete.js"></script>
 <script>
+    initRecipientAutocomplete(
+        document.getElementById('forwardTo'),
+        '@Url.Action("SearchRecipients", "MessageActions")'
+    );
+
     (function () {
-        document.querySelectorAll('.mail-item').forEach(function (item) {
-            item.addEventListener('click', function (e) {
-                if (e.target.closest('.mail-select') || e.target.closest('.mail-check')) return;
-                window.location.href = this.dataset.href;
-            });
-        });
+        const workspace = document.getElementById('splitMailWorkspace');
+        const items = Array.from(document.querySelectorAll('.split-mail-item'));
+        const detailPlaceholder = document.getElementById('detailPlaceholder');
+        const detailView = document.getElementById('detailView');
+        const detailBody = document.getElementById('detailBody');
+        const detailSubject = document.getElementById('detailSubject');
+        const detailStarredBadge = document.getElementById('detailStarredBadge');
+        const detailLabelsRow = document.getElementById('detailLabelsRow');
+        const detailCategoryChip = document.getElementById('detailCategoryChip');
+        const detailCategoryText = document.getElementById('detailCategoryText');
+        const detailAvatar = document.getElementById('detailAvatar');
+        const detailReceiverName = document.getElementById('detailReceiverName');
+        const detailReceiverEmail = document.getElementById('detailReceiverEmail');
+        const detailRecipientLabel = document.getElementById('detailRecipientLabel');
+        const detailDate = document.getElementById('detailDate');
+        const detailToggleStarBtn = document.getElementById('detailToggleStarBtn');
+        const detailStarIcon = document.getElementById('detailStarIcon');
+        const detailStarText = document.getElementById('detailStarText');
+        const detailDeleteBtn = document.getElementById('detailDeleteBtn');
+        const detailCloseBtn = document.getElementById('detailCloseBtn');
+        const mobileBackBtn = document.getElementById('mobileBackBtn');
+
+        const quickFooter = document.getElementById('detailQuickFooter');
+        const forwardComposer = document.getElementById('inlineForwardComposer');
+        const forwardOriginalMessageId = document.getElementById('forwardOriginalMessageId');
+        const forwardToInput = document.getElementById('forwardTo');
+        const forwardPreviewSubject = document.getElementById('forwardPreviewSubject');
+        const forwardPreviewMeta = document.getElementById('forwardPreviewMeta');
 
         const selectAllCheckbox = document.getElementById('selectAll');
-        const deleteBtn = document.getElementById('deleteBtn');
+        const bulkActionsGroup = document.getElementById('bulkActionsGroup');
         const selectionInfo = document.getElementById('selectionInfo');
-        const toolbar = document.getElementById('inboxToolbar');
+        const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
         const bulkDeleteForm = document.getElementById('bulkDeleteForm');
         const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
-        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
-        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
 
-        function updateSelectionUi() {
-            const selected = getSelectedIds();
-            toolbar.classList.toggle('has-selection', selected.length > 0);
-            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
+        let activeItem = document.querySelector('.split-mail-item.is-active');
+        let forwardOpenTimer = null;
+
+        function openForwardComposer() {
+            if (!forwardComposer) return;
+            quickFooter?.classList.add('is-hidden');
+            forwardComposer.classList.add('show');
+            clearTimeout(forwardOpenTimer);
+            forwardOpenTimer = setTimeout(() => {
+                forwardComposer.classList.add('is-open');
+            }, 360);
+
+            requestAnimationFrame(() => {
+                forwardComposer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                forwardToInput?.focus();
+            });
         }
 
-        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
-        selectAllCheckbox?.addEventListener('change', function () {
-            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
-            updateSelectionUi();
-        });
+        function closeForwardComposer() {
+            if (!forwardComposer) return;
+            clearTimeout(forwardOpenTimer);
+            forwardComposer.classList.remove('is-open', 'show');
+            quickFooter?.classList.remove('is-hidden');
+        }
 
-        document.querySelectorAll('.mail-star').forEach(function (btn) {
-            btn.addEventListener('click', function (e) {
-                e.stopPropagation();
+        document.getElementById('detailForwardTopBtn')?.addEventListener('click', openForwardComposer);
+        document.getElementById('quickForwardBtn')?.addEventListener('click', openForwardComposer);
+        document.getElementById('cancelForwardBtn')?.addEventListener('click', closeForwardComposer);
 
-                const id = this.dataset.id;
-                const item = this.closest('.mail-item');
-                const icon = this.querySelector('i');
-                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        function syncStarUi(isStarred) {
+            detailToggleStarBtn.classList.toggle('is-starred', isStarred);
+            detailStarIcon.className = isStarred ? 'bi bi-star-fill' : 'bi bi-star';
+            detailStarText.textContent = isStarred ? 'Yıldızı kaldır' : 'Yıldızla';
+            detailStarredBadge.hidden = !isStarred;
+        }
 
-                const formData = new FormData();
-                formData.append('id', id);
-                if (token) formData.append('__RequestVerificationToken', token);
+        function renderMail(item) {
+            if (!item) return;
+            closeForwardComposer();
 
-                fetch('/MessageActions/ToggleStar', { method: 'POST', body: formData })
-                    .then(res => res.json())
-                    .then(data => {
-                        item.dataset.starred = data.isStarred ? 'true' : 'false';
-                        icon.className = data.isStarred ? 'bi bi-star-fill' : 'bi bi-star';
-                    });
+            items.forEach(el => el.classList.remove('is-active'));
+            item.classList.add('is-active');
+            activeItem = item;
+
+            const id = item.dataset.id;
+            const isStarred = item.dataset.starred === 'true';
+            const receiver = item.dataset.receiver || '';
+            const email = item.dataset.email || '';
+            const subject = item.dataset.subject || '';
+            const date = item.dataset.date || '';
+            const category = item.dataset.category || '';
+            const labelClass = item.dataset.labelClass || 'label-work';
+            const avatarClass = item.dataset.avatarClass || 'avatar-sage';
+            const initials = item.dataset.initials || '?';
+
+            detailSubject.textContent = subject;
+            detailReceiverName.textContent = receiver;
+            detailReceiverEmail.textContent = `<${email}>`;
+            detailRecipientLabel.textContent = receiver;
+            detailDate.textContent = date;
+
+            detailAvatar.className = `split-detail-avatar ${avatarClass}`;
+            detailAvatar.textContent = initials;
+
+            if (category) {
+                detailLabelsRow.hidden = false;
+                detailCategoryChip.className = `split-label-pill ${labelClass}`;
+                detailCategoryText.textContent = category;
+            } else {
+                detailLabelsRow.hidden = true;
+            }
+
+            syncStarUi(isStarred);
+
+            const tpl = document.getElementById(`mail-body-tpl-${id}`);
+            detailBody.innerHTML = tpl ? tpl.innerHTML : '';
+
+            if (forwardOriginalMessageId) forwardOriginalMessageId.value = id;
+            if (forwardPreviewSubject) forwardPreviewSubject.textContent = subject;
+            if (forwardPreviewMeta) forwardPreviewMeta.textContent = `${receiver} — ${date}`;
+
+            detailPlaceholder.hidden = true;
+            detailView.hidden = false;
+            workspace.classList.add('has-active-mail');
+        }
+
+        if (activeItem) {
+            renderMail(activeItem);
+        }
+
+        items.forEach(item => {
+            item.addEventListener('click', function (e) {
+                if (e.target.closest('.split-item-check, .mail-check, .split-item-star, button, a')) return;
+                renderMail(this);
             });
         });
-        deleteBtn?.addEventListener('click', function () {
-            const selectedIds = getSelectedIds();
-            if (selectedIds.length === 0) return;
 
+        function closeDetail() {
+            closeForwardComposer();
+            items.forEach(el => el.classList.remove('is-active'));
+            activeItem = null;
+            detailView.hidden = true;
+            detailPlaceholder.hidden = false;
+            workspace.classList.remove('has-active-mail');
+        }
+
+        detailCloseBtn?.addEventListener('click', closeDetail);
+        mobileBackBtn?.addEventListener('click', closeDetail);
+
+        function toggleStar(id, targetItem) {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            const formData = new FormData();
+            formData.append('id', id);
+            if (token) formData.append('__RequestVerificationToken', token);
+
+            fetch('/MessageActions/ToggleStar', { method: 'POST', body: formData })
+                .then(res => {
+                    if (!res.ok) throw new Error('İşlem başarısız');
+                    return res.json();
+                })
+                .then(data => {
+                    const isStarred = !!data.isStarred;
+                    if (targetItem) {
+                        targetItem.dataset.starred = isStarred ? 'true' : 'false';
+                        const rowIcon = targetItem.querySelector('.split-item-star i');
+                        if (rowIcon) rowIcon.className = isStarred ? 'bi bi-star-fill' : 'bi bi-star';
+                    }
+                    if (activeItem && activeItem.dataset.id === id) {
+                        syncStarUi(isStarred);
+                    }
+                })
+                .catch(err => console.error(err));
+        }
+
+        document.querySelectorAll('.split-item-star').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                toggleStar(this.dataset.id, this.closest('.split-mail-item'));
+            });
+        });
+
+        detailToggleStarBtn?.addEventListener('click', function () {
+            if (!activeItem) return;
+            toggleStar(activeItem.dataset.id, activeItem);
+        });
+
+        function submitDelete(ids) {
+            if (!ids || ids.length === 0) return;
             bulkDeleteInputs.innerHTML = '';
-            selectedIds.forEach(id => {
+            ids.forEach(id => {
                 const input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = 'ids';
@@ -263,9 +500,33 @@
 
             window.confirmAndSubmit(bulkDeleteForm, {
                 title: 'Gönderilen mesajları sil',
-                text: `Seçili ${selectedIds.length} mesaj çöp kutusuna taşınacak.`,
+                text: `Seçili ${ids.length} mesaj çöp kutusuna taşınacak.`,
                 confirmLabel: 'Çöp Kutusuna Taşı'
             });
+        }
+
+        detailDeleteBtn?.addEventListener('click', function () {
+            if (!activeItem) return;
+            submitDelete([activeItem.dataset.id]);
+        });
+
+        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
+        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
+
+        function updateSelectionUi() {
+            const selected = getSelectedIds();
+            bulkActionsGroup.hidden = selected.length === 0;
+            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
+        }
+
+        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
+        selectAllCheckbox?.addEventListener('change', function () {
+            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
+            updateSelectionUi();
+        });
+
+        bulkDeleteBtn?.addEventListener('click', function () {
+            submitDelete(getSelectedIds());
         });
     })();
 </script>
