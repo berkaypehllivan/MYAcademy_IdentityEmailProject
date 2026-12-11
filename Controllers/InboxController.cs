@@ -15,7 +15,7 @@ public class InboxController : BaseMessageController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Inbox(string? q, string? filter, int? categoryId)
+    public async Task<IActionResult> Inbox(string? q, string? filter, int? categoryId, Guid? selectedId)
     {
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null)
@@ -25,6 +25,7 @@ public class InboxController : BaseMessageController
 
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
         ViewBag.CurrentCategoryId = categoryId;
+        ViewBag.SelectedId = selectedId;
         return View(messages);
     }
 

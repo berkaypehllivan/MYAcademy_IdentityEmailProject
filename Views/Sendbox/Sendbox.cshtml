@@ -29,7 +29,11 @@
         _ => allMessages
     };
     var shownCount = filteredMessages.Count;
-    var initialMail = filteredMessages.FirstOrDefault();
+    var selectedId = ViewBag.SelectedId as Guid?;
+    var initialMail = (selectedId.HasValue
+        ? filteredMessages.FirstOrDefault(x => x.MessageId == selectedId.Value)
+        : null)
+    ?? filteredMessages.FirstOrDefault();
 
     var initialSubject = initialMail?.Subject ?? "";
     var initialDate = initialMail != null ? initialMail.SendDate.ToString("dd MMMM yyyy, HH:mm", tr) : "";
@@ -264,7 +268,7 @@
 
                 <!-- Satır İçi İletme Formu -->
                 <div class="forward-composer" id="inlineForwardComposer">
-                    <form asp-controller="Message" asp-action="Forward" method="post">
+                    <form asp-controller="MessageActions" asp-action="Forward" method="post">
                         <input type="hidden" name="OriginalMessageId" id="forwardOriginalMessageId" value="@(initialMail?.MessageId)" />
                         <input type="hidden" name="Box" value="Sendbox" />
                         <div class="reply-composer-box">
@@ -297,6 +301,7 @@
     <div id="bulkDeleteInputs"></div>
 </form>
 
+<script src="~/js/mailbox-selection.js"></script>
 <script src="~/js/recipient-autocomplete.js"></script>
 <script>
     initRecipientAutocomplete(
@@ -305,6 +310,7 @@
     );
 
     (function () {
+        console.log('[sendbox] script başladı');
         const workspace = document.getElementById('splitMailWorkspace');
         const items = Array.from(document.querySelectorAll('.split-mail-item'));
         const detailPlaceholder = document.getElementById('detailPlaceholder');
@@ -334,9 +340,6 @@
         const forwardPreviewSubject = document.getElementById('forwardPreviewSubject');
         const forwardPreviewMeta = document.getElementById('forwardPreviewMeta');
 
-        const selectAllCheckbox = document.getElementById('selectAll');
-        const bulkActionsGroup = document.getElementById('bulkActionsGroup');
-        const selectionInfo = document.getElementById('selectionInfo');
         const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
         const bulkDeleteForm = document.getElementById('bulkDeleteForm');
         const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
@@ -395,6 +398,8 @@
             const labelClass = item.dataset.labelClass || 'label-work';
             const avatarClass = item.dataset.avatarClass || 'avatar-sage';
             const initials = item.dataset.initials || '?';
+
+            console.log('[sendbox] renderMail', id);
 
             detailSubject.textContent = subject;
             detailReceiverName.textContent = receiver;
@@ -489,6 +494,7 @@
 
         function submitDelete(ids) {
             if (!ids || ids.length === 0) return;
+            console.log('[sendbox] submitDelete', ids);
             bulkDeleteInputs.innerHTML = '';
             ids.forEach(id => {
                 const input = document.createElement('input');
@@ -510,23 +516,13 @@
             submitDelete([activeItem.dataset.id]);
         });
 
-        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
-        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
-
-        function updateSelectionUi() {
-            const selected = getSelectedIds();
-            bulkActionsGroup.hidden = selected.length === 0;
-            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
-        }
-
-        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
-        selectAllCheckbox?.addEventListener('change', function () {
-            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
-            updateSelectionUi();
-        });
+        // --- Ortak seçim mantığı ---
+        const { getSelectedIds } = initMailSelection();
 
         bulkDeleteBtn?.addEventListener('click', function () {
             submitDelete(getSelectedIds());
         });
+
+        console.log('[sendbox] script kurulumu tamamlandı');
     })();
 </script>

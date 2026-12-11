@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MYAcademy_IdentityEmailProject.Context;
 using MYAcademy_IdentityEmailProject.Entities;
+using MYAcademy_IdentityEmailProject.Entities.Enums;
 using MYAcademy_IdentityEmailProject.Services.Abstract;
 using MYAcademy_IdentityEmailProject.ViewModels;
 
@@ -25,12 +26,17 @@ public class ProfileService : IProfileService
         var user = await _userManager.FindByIdAsync(userId);
         if (user is null) return null;
 
-        var myStates = _context.MessageUserStates.Where(s => s.AppUserId == user.Id && !s.IsDeleted);
+        var starredStates = _context.MessageUserStates
+            .Where(s => s.AppUserId == userId && !s.IsDeleted);
+        var inboxStates =
+            from s in _context.MessageUserStates
+            join m in _context.Messages on s.MessageId equals m.Id
+            where s.AppUserId == user.Id && !s.IsDeleted
+               && m.Status == MessageStatus.Sent && m.ReceiverEmail == user.Email
+            select s;
 
         var sentCount = await _context.Messages
-            .Where(m => m.SenderEmail == user.Email)
-            .Join(myStates, m => m.Id, s => s.MessageId, (m, s) => m.Id)
-            .CountAsync();
+            .CountAsync(m => m.SenderEmail == user.Email);
 
         return new ProfileViewModel
         {
@@ -41,9 +47,9 @@ public class ProfileService : IProfileService
             EmailConfirmed = user.EmailConfirmed,
             LastCodeSentDate = user.LastCodeSentDate,
 
-            TotalInboxCount = await myStates.CountAsync(),
-            UnreadCount = await myStates.CountAsync(s => !s.IsRead),
-            StarredCount = await myStates.CountAsync(s => s.IsStarred),
+            TotalInboxCount = await inboxStates.CountAsync(),
+            UnreadCount = await inboxStates.CountAsync(s => !s.IsRead),
+            StarredCount = await starredStates.CountAsync(s => s.IsStarred),
             SentCount = sentCount,
 
             ProfileInfo = new UpdateProfileViewModel

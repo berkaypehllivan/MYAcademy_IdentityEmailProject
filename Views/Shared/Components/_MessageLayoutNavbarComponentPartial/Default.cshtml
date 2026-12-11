@@ -42,8 +42,7 @@
                     <span class="user-name">@Model.FullName</span>
                     <span class="user-email">@Model.Email</span>
                 </li>
-                <li><a class="dropdown-item" href="#"><i class="bi bi-person"></i>Profilim</a></li>
-                <li><a class="dropdown-item" href="#"><i class="bi bi-gear"></i>Ayarlar</a></li>
+                <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index"><i class="bi bi-person"></i>Profilim</a></li>
                 <li><hr class="dropdown-divider"></li>
 
                 <form asp-controller="Login" asp-action="SignOut" method="post">

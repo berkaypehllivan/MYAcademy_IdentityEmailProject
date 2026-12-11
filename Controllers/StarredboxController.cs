@@ -16,7 +16,7 @@ public class StarredboxController : BaseMessageController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Starredbox(string? q, string? filter)
+    public async Task<IActionResult> Starredbox(string? q, string? filter, Guid? selectedId)
     {
         var currentUser = await GetCurrentUserAsync();
         if (currentUser == null)
@@ -25,6 +25,7 @@ public class StarredboxController : BaseMessageController
         var starredMessages = await _starredboxService.GetStarredAsync(currentUser.Email!, q);
 
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        ViewBag.SelectedId = selectedId;
         return View(starredMessages);
     }
 

@@ -316,6 +316,8 @@
     </section>
 </main>
 
+<!-- trashbox -->
+
 <form asp-action="PermanentlyDelete" method="post" id="bulkDeleteForm" style="display:none;">
     <div id="bulkDeleteInputs"></div>
 </form>
@@ -323,8 +325,10 @@
     <div id="bulkRestoreInputs"></div>
 </form>
 
+<script src="~/js/mailbox-selection.js"></script>
 <script>
     (function () {
+        console.log('[trashbox] script başladı');
         const currentUserName = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(User.Identity?.Name ?? "Ben"))';
         const workspace = document.getElementById('splitMailWorkspace');
         const items = Array.from(document.querySelectorAll('.split-mail-item'));
@@ -347,15 +351,10 @@
         const detailCloseBtn = document.getElementById('detailCloseBtn');
         const mobileBackBtn = document.getElementById('mobileBackBtn');
 
-        const selectAllCheckbox = document.getElementById('selectAll');
-        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
-        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
         const deleteBtn = document.getElementById('deleteBtn');
         const emptyTrashBtn = document.getElementById('emptyTrashBtn');
         const restoreBtn = document.getElementById('restoreBtn');
         const restoreAllBtn = document.getElementById('restoreAllBtn');
-        const selectionInfo = document.getElementById('selectionInfo');
-        const bulkActionsGroup = document.getElementById('bulkActionsGroup');
         const bulkDeleteForm = document.getElementById('bulkDeleteForm');
         const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
         const bulkRestoreForm = document.getElementById('bulkRestoreForm');
@@ -379,6 +378,8 @@
             const date = item.dataset.date || '';
             const avatarClass = item.dataset.avatarClass || 'avatar-stone';
             const initials = item.dataset.initials || '?';
+
+            console.log('[trashbox] renderItem', id);
 
             detailSubject.textContent = subject;
             detailCategoryChip.className = `split-label-pill ${badgeClass}`;
@@ -439,20 +440,9 @@
         detailCloseBtn?.addEventListener('click', closeDetail);
         mobileBackBtn?.addEventListener('click', closeDetail);
 
-        function updateSelectionUi() {
-            const selected = getSelectedIds();
-            bulkActionsGroup.hidden = selected.length === 0;
-            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
-        }
-
-        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
-        selectAllCheckbox?.addEventListener('change', function () {
-            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
-            updateSelectionUi();
-        });
-
         function submitPermanentDelete(ids, title, text) {
             if (!ids || ids.length === 0) return;
+            console.log('[trashbox] submitPermanentDelete', ids);
 
             bulkDeleteInputs.innerHTML = '';
             ids.forEach(id => {
@@ -472,6 +462,7 @@
 
         function submitRestore(ids, title, text) {
             if (!ids || ids.length === 0) return;
+            console.log('[trashbox] submitRestore', ids);
 
             bulkRestoreInputs.innerHTML = '';
             ids.forEach(id => {
@@ -508,6 +499,9 @@
         detailDeleteBtn?.addEventListener('click', deleteActive);
         quickDeleteBtn?.addEventListener('click', deleteActive);
 
+        // --- Ortak seçim mantığı ---
+        const { getCheckboxes, getSelectedIds } = initMailSelection();
+
         restoreBtn?.addEventListener('click', function () {
             submitRestore(getSelectedIds());
         });
@@ -538,5 +532,7 @@
                 `Çöp kutusundaki tüm (${allIds.length}) öğe geri yüklenecek.`
             );
         });
+
+        console.log('[trashbox] script kurulumu tamamlandı');
     })();
 </script>

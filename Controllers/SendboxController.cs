@@ -15,7 +15,7 @@ public class SendboxController : BaseMessageController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Sendbox(string? q, string? filter)
+    public async Task<IActionResult> Sendbox(string? q, string? filter, Guid? selectedId)
     {
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null)
@@ -24,6 +24,7 @@ public class SendboxController : BaseMessageController
         var messages = await _sendboxService.GetSentMessagesAsync(currentUser.Email, q);
 
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        ViewBag.SelectedId = selectedId;
         return View(messages);
     }
 
