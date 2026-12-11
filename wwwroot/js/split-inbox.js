@@ -2,6 +2,8 @@
   const workspace = document.getElementById("splitMailWorkspace");
   if (!workspace) return;
 
+  console.log("[inbox] script başladı");
+
   const mailItems = Array.from(document.querySelectorAll(".split-mail-item"));
   const detailPlaceholder = document.getElementById("detailPlaceholder");
   const detailView = document.getElementById("detailView");
@@ -16,6 +18,7 @@
     const fd = new FormData();
     Object.entries(data).forEach(([k, v]) => fd.append(k, v));
     if (token()) fd.append("__RequestVerificationToken", token());
+    console.log("[inbox] postForm", url, data);
     return fetch(url, {method: "POST", body: fd});
   }
 
@@ -56,6 +59,7 @@
     if (!item) return;
     const d = item.dataset;
     activeId = d.id;
+    console.log("[inbox] openMail", d.id);
 
     mailItems.forEach((x) => x.classList.toggle("is-active", x === item));
     workspace.classList.add("has-active-mail");
@@ -80,7 +84,6 @@
     const tpl = el(`mail-body-tpl-${d.id}`);
     el("detailBody").innerHTML = tpl ? tpl.innerHTML : "";
 
-    // Yanıt ve İlet formlarını aktif mesaja göre güncelle
     el("inlineReplyComposer")?.classList.remove("show");
     el("detailQuickFooter")?.classList.remove("is-hidden");
     if (el("replyOriginalMessageId")) el("replyOriginalMessageId").value = d.id;
@@ -94,7 +97,7 @@
     syncStar(d.id, d.starred === "true");
     if (autoRead && d.read === "false") {
       syncRead(d.id, true);
-      postForm("/Message/MarkRead", {id: d.id}).catch(() => {});
+      postForm("/MessageActions/MarkRead", {id: d.id}).catch(() => {});
     } else {
       syncRead(d.id, d.read === "true");
     }
@@ -108,11 +111,9 @@
     detailPlaceholder.hidden = false;
   }
 
-  // Başlangıçta ilk mesajı yükle
   const initial = document.querySelector(".split-mail-item.is-active");
   if (initial) openMail(initial, false);
 
-  // Liste olayları
   mailItems.forEach((item) => {
     item.addEventListener("click", (e) => {
       if (e.target.closest(".split-item-check, .mail-check, .split-item-star")) return;
@@ -129,7 +130,6 @@
     });
   });
 
-  // Sağ panel butonları
   el("detailToggleStarBtn")?.addEventListener("click", () => {
     if (!activeId) return;
     postForm("/MessageActions/ToggleStar", {id: activeId})
@@ -141,7 +141,7 @@
     if (!activeId) return;
     const nextRead = getItem(activeId)?.dataset.read !== "true";
     syncRead(activeId, nextRead);
-    postForm(nextRead ? "/Message/MarkRead" : "/Message/MarkUnRead", {id: activeId}).catch(() => {});
+      postForm(nextRead ? "/MessageActions/MarkRead" : "/MessageActions/MarkUnRead", {id: activeId}).catch(() => {});
   });
 
   el("detailCloseBtn")?.addEventListener("click", closeMail);
@@ -159,9 +159,9 @@
     el("detailQuickFooter")?.classList.remove("is-hidden");
   });
 
-  // Silme & Toplu Seçim
   function submitDelete(ids) {
     if (!ids.length) return;
+    console.log("[inbox] submitDelete", ids);
     const container = el("bulkDeleteInputs");
     container.innerHTML = ids.map((id) => `<input type="hidden" name="ids" value="${id}">`).join("");
     window.confirmAndSubmit(el("bulkDeleteForm"), {
@@ -173,35 +173,22 @@
 
   el("detailDeleteBtn")?.addEventListener("click", () => activeId && submitDelete([activeId]));
 
-  const checkboxes = Array.from(document.querySelectorAll(".mail-check"));
-  const selectedIds = () => checkboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+  // --- Ortak seçim mantığı ---
+  const {getSelectedIds} = initMailSelection();
 
-  function updateBulkUi() {
-    const ids = selectedIds();
-    el("bulkActionsGroup").hidden = ids.length === 0;
-    el("selectionInfo").textContent = ids.length ? `${ids.length} seçili` : "";
-    mailItems.forEach((x) => x.classList.toggle("is-selected", !!x.querySelector(".mail-check")?.checked));
-  }
-
-  checkboxes.forEach((cb) => cb.addEventListener("change", updateBulkUi));
-  el("selectAll")?.addEventListener("change", (e) => {
-    checkboxes.forEach((cb) => {
-      cb.checked = e.target.checked;
-    });
-    updateBulkUi();
-  });
-
-  el("bulkDeleteBtn")?.addEventListener("click", () => submitDelete(selectedIds()));
+  el("bulkDeleteBtn")?.addEventListener("click", () => submitDelete(getSelectedIds()));
   el("bulkReadBtn")?.addEventListener("click", () => {
-    selectedIds().forEach((id) => {
+    getSelectedIds().forEach((id) => {
       syncRead(id, true);
-      postForm("/Message/MarkRead", {id}).catch(() => {});
+        postForm("/MessageActions/MarkRead", {id}).catch(() => {});
     });
   });
   el("bulkUnreadBtn")?.addEventListener("click", () => {
-    selectedIds().forEach((id) => {
+    getSelectedIds().forEach((id) => {
       syncRead(id, false);
-      postForm("/Message/MarkUnRead", {id}).catch(() => {});
+        postForm("/MessageActions/MarkUnRead", {id}).catch(() => {});
     });
   });
+
+  console.log("[inbox] script kurulumu tamamlandı");
 })();

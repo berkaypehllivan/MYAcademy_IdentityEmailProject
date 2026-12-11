@@ -129,14 +129,12 @@
                 var hasSubject = !string.IsNullOrWhiteSpace(item.Subject);
                 var avatarCls = hasRecipient ? AvatarClass(item.ReceiverEmail) : "avatar-stone";
                 var fullDateStr = item.LastUpdated.ToString("dd MMMM yyyy, HH:mm", tr);
-                var editUrl = Url.Action("CreateMessage", new { id = item.DraftId }) ?? "#";
 
                 <li class="split-mail-item @(isInitial ? "is-active" : "")"
                     data-id="@item.DraftId"
                     data-receiver="@(item.ReceiverEmail ?? "")"
                     data-subject="@(item.Subject ?? "")"
-                    data-date="@fullDateStr"
-                    data-edit-url="@editUrl">
+                    data-date="@fullDateStr">
 
                     <div class="split-item-left">
                         <label class="split-item-check">
@@ -201,9 +199,6 @@
         <div class="split-detail-view" id="detailView" @(initialDraft == null ? "hidden" : "")>
             <div class="split-detail-toolbar">
                 <button type="button" class="split-pill-btn d-lg-none" id="mobileBackBtn"><i class="bi bi-arrow-left"></i><span>Geri</span></button>
-                <a href="@(initialDraft != null ? Url.Action("CreateMessage", new { id = initialDraft.DraftId }) : "#")" class="split-pill-btn" id="detailFullEditLink">
-                    <i class="bi bi-arrows-angle-expand"></i><span>Tam ekranda aç</span>
-                </a>
                 <button type="button" class="split-pill-btn is-danger" id="detailDeleteBtn">
                     <i class="bi bi-trash3"></i><span>Taslağı sil</span>
                 </button>
@@ -221,7 +216,7 @@
                     </div>
                 </header>
 
-                <form asp-controller="Draftbox" asp-action="CreateMessage" method="post" id="inlineDraftForm" autocomplete="off" class="mt-3">
+                <form asp-controller="Draftbox" asp-action="CreateMessage" method="post" id="inlineDraftForm" autocomplete="off">
                     <input type="hidden" name="DraftId" id="draftFormId" value="@(initialDraft?.DraftId)" />
 
                     <div class="compose-panel">
@@ -248,7 +243,7 @@
                         </div>
 
                         <div class="compose-body">
-                            <textarea name="MessageDetail" id="draftFormBody" required maxlength="5000" rows="10" placeholder="Mesajınızı yazın…">@(initialDraft?.MessageDetail ?? "")</textarea>
+                            <textarea name="MessageDetail" id="draftFormBody" required maxlength="5000" placeholder="Mesajınızı yazın…">@(initialDraft?.MessageDetail ?? "")</textarea>
                         </div>
 
                         <div class="compose-actions">
@@ -278,22 +273,23 @@
     <div id="bulkDeleteInputs"></div>
 </form>
 
+<script src="~/js/mailbox-selection.js"></script>
 <script src="~/js/recipient-autocomplete.js"></script>
 <script>
     initRecipientAutocomplete(
-        document.getElementById('draftFormReceiver'),
+            document.getElementById('draftFormReceiver'),
         '@Url.Action("SearchRecipients", "MessageActions")'
-    );
+        );
 
-    (function () {
+        (function () {
+        console.log('[draftbox] script başladı');
         const workspace = document.getElementById('splitMailWorkspace');
         const items = Array.from(document.querySelectorAll('.split-mail-item'));
         const detailPlaceholder = document.getElementById('detailPlaceholder');
         const detailView = document.getElementById('detailView');
         const detailSubject = document.getElementById('detailSubject');
         const detailDate = document.getElementById('detailDate');
-        const detailFullEditLink = document.getElementById('detailFullEditLink');
-        const detailDeleteBtn = document.getElementById('detailDeleteBtn');
+            const detailDeleteBtn = document.getElementById('detailDeleteBtn');
         const detailCloseBtn = document.getElementById('detailCloseBtn');
         const mobileBackBtn = document.getElementById('mobileBackBtn');
 
@@ -301,13 +297,10 @@
         const draftFormId = document.getElementById('draftFormId');
         const draftFormReceiver = document.getElementById('draftFormReceiver');
         const draftFormSubject = document.getElementById('draftFormSubject');
-        const draftFormBody = document.getElementById('draftFormBody');
+            const draftFormBody = document.getElementById('draftFormBody');
         const draftSendBtn = document.getElementById('draftSendBtn');
         const draftCharCounter = document.getElementById('draftCharCounter');
 
-        const selectAllCheckbox = document.getElementById('selectAll');
-        const bulkActionsGroup = document.getElementById('bulkActionsGroup');
-        const selectionInfo = document.getElementById('selectionInfo');
         const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
         const bulkDeleteForm = document.getElementById('bulkDeleteForm');
         const bulkDeleteInputs = document.getElementById('bulkDeleteInputs');
@@ -333,13 +326,13 @@
             const receiver = item.dataset.receiver || '';
             const subject = item.dataset.subject || '';
             const date = item.dataset.date || '';
-            const editUrl = item.dataset.editUrl || '#';
             const tpl = document.getElementById(`draft-body-tpl-${id}`);
             const bodyText = tpl ? tpl.content.textContent : '';
 
+                console.log('[draftbox] renderDraft', id);
+
             detailSubject.textContent = subject.trim() ? subject : '(Konu yok)';
             detailDate.textContent = date;
-            if (detailFullEditLink) detailFullEditLink.href = editUrl;
 
             draftFormId.value = id;
             draftFormReceiver.value = receiver;
@@ -359,12 +352,12 @@
         }
 
         draftFormBody?.addEventListener('input', updateCounter);
-        draftFormSubject?.addEventListener('input', function () {
+        draftFormSubject?.addEventListener('input', function() {
             detailSubject.textContent = this.value.trim() ? this.value : '(Konu yok)';
         });
 
         items.forEach(item => {
-            item.addEventListener('click', function (e) {
+            item.addEventListener('click', function(e) {
                 if (e.target.closest('.split-item-check, .mail-check, button, a')) return;
                 renderDraft(this);
             });
@@ -403,44 +396,35 @@
 
         function submitDelete(ids) {
             if (!ids || ids.length === 0) return;
+            console.log('[draftbox] submitDelete', ids);
             bulkDeleteInputs.innerHTML = '';
-            ids.forEach(id => {
+             ids.forEach(id => {
                 const input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = 'ids';
                 input.value = id;
                 bulkDeleteInputs.appendChild(input);
-            });
+                });
 
-            window.confirmAndSubmit(bulkDeleteForm, {
+                window.confirmAndSubmit(bulkDeleteForm, {
                 title: 'Taslakları sil',
                 text: `Seçili ${ids.length} taslak kalıcı olarak silinecek.`,
                 confirmLabel: 'Sil'
             });
-        }
+            }
 
-        detailDeleteBtn?.addEventListener('click', function () {
+         detailDeleteBtn?.addEventListener('click', function () {
             if (!activeItem) return;
             submitDelete([activeItem.dataset.id]);
-        });
+            });
 
-        const getCheckboxes = () => Array.from(document.querySelectorAll('.mail-check'));
-        const getSelectedIds = () => getCheckboxes().filter(cb => cb.checked).map(cb => cb.value);
-
-        function updateSelectionUi() {
-            const selected = getSelectedIds();
-            bulkActionsGroup.hidden = selected.length === 0;
-            selectionInfo.textContent = selected.length > 0 ? `${selected.length} seçili` : '';
-        }
-
-        getCheckboxes().forEach(cb => cb.addEventListener('change', updateSelectionUi));
-        selectAllCheckbox?.addEventListener('change', function () {
-            getCheckboxes().forEach(cb => { cb.checked = selectAllCheckbox.checked; });
-            updateSelectionUi();
-        });
+        // --- Ortak seçim mantığı ---
+            const { getSelectedIds } = initMailSelection();
 
         bulkDeleteBtn?.addEventListener('click', function () {
             submitDelete(getSelectedIds());
-        });
-    })();
+            });
+
+            console.log('[draftbox] script kurulumu tamamlandı');
+        })();
 </script>

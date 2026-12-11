@@ -1,0 +1,181 @@
+/* =========================================================
+   ORTAK BUTONLAR, MODAL, TOOLTIP & AUTOCOMPLETE
+   ========================================================= */
+.modal-content {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(38, 50, 56, 0.12);
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.btn-app,
+.btn-app-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn-app-light {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.btn-app-light i {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.btn-app-light:hover {
+  background: var(--surface-soft);
+  border-color: #cbd5e1;
+  color: var(--text);
+}
+
+.btn-app-light:hover i {
+  color: var(--text);
+}
+
+.btn-app-danger {
+  border: 0;
+  background: #dc2626;
+  color: #fff;
+}
+
+.btn-app-danger:hover {
+  background: #b91c1c;
+  color: #fff;
+}
+
+/* Aksiyon butonlarının daralmasını ve metinlerinin alt satıra kırılmasını önler */
+.btn-toolbar-action,
+.split-detail-toolbar .split-pill-btn,
+.message-quick-footer .btn-toolbar-action,
+.compose-actions .btn-compose,
+.compose-actions .btn-app-light,
+.reply-composer-actions .btn-compose,
+.reply-composer-actions .btn-app-light,
+.reply-forward-actions .btn-compose,
+.reply-forward-actions .btn-app-light,
+.reply-forward-actions button,
+.reply-forward-actions a {
+  width: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.reply-composer-actions,
+.reply-forward-actions,
+.compose-actions,
+.message-quick-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+.tooltip {
+  --bs-tooltip-bg: var(--text);
+  --bs-tooltip-font-size: 12px;
+}
+
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+/* Alıcı Otomatik Tamamlama (Autocomplete) */
+.recipient-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.recipient-input-wrap input {
+  width: 100%;
+}
+
+.recipient-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1060;
+  width: max-content;
+  min-width: 280px;
+  max-width: 360px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  margin-top: 4px;
+}
+
+.recipient-suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.recipient-suggestion-item:hover,
+.recipient-suggestion-item.is-active {
+  background: var(--primary-soft);
+}
+
+.recipient-suggestion-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.recipient-suggestion-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.recipient-suggestion-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.recipient-suggestion-email {
+  color: var(--text-muted);
+  font-size: 12px;
+}

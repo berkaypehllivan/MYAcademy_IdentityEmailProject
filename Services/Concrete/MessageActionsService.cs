@@ -126,7 +126,7 @@ public class MessageActionsService : IMessageActionsService
             ReceiverEmail = receiverEmail,
             Subject = subject,
             MessageDetail = body,
-            SendDate = DateTime.UtcNow,
+            SendDate = DateTime.Now,
             Status = MessageStatus.Sent,
             CategoryId = categoryId
         };

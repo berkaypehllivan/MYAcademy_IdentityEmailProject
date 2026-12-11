@@ -21,7 +21,11 @@
         _ => allMessages
     };
     var shownCount = filteredMessages.Count;
-    var initialMail = filteredMessages.FirstOrDefault();
+    var selectedId = ViewBag.SelectedId as Guid?;
+    var initialMail = (selectedId.HasValue
+        ? filteredMessages.FirstOrDefault(x => x.MessageId == selectedId.Value)
+        : null)
+    ?? filteredMessages.FirstOrDefault();
 }
 
 @functions {
@@ -242,7 +246,7 @@
 
                 <!-- Satır İçi Yanıt Formu -->
                 <div class="reply-composer" id="inlineReplyComposer">
-                    <form asp-controller="Message" asp-action="Reply" method="post">
+                    <form asp-controller="MessageActions" asp-action="Reply" method="post">
                         <input type="hidden" name="OriginalMessageId" id="replyOriginalMessageId" value="@(initialMail?.MessageId)" />
                         <div class="reply-composer-box">
                             <div class="reply-composer-head">
@@ -260,7 +264,7 @@
 
                 <!-- Satır İçi İletme Formu (Yanıtla formatıyla birebir uyumlu) -->
                 <div class="forward-composer" id="inlineForwardComposer">
-                    <form asp-controller="Message" asp-action="Forward" method="post">
+                    <form asp-controller="MessageActions" asp-action="Forward" method="post">
                         <input type="hidden" name="OriginalMessageId" id="forwardOriginalMessageId" value="@(initialMail?.MessageId)" />
                         <input type="hidden" name="Box" value="Inbox" />
                         <div class="reply-composer-box">
@@ -293,6 +297,7 @@
     <div id="bulkDeleteInputs"></div>
 </form>
 
+<script src="~/js/mailbox-selection.js"></script>
 <script src="~/js/recipient-autocomplete.js"></script>
 <script src="~/js/split-inbox.js"></script>
 <script>
@@ -319,7 +324,6 @@
 
         function openForwardComposer() {
             if (!forwardComposer) return;
-            // Açık yanıtla kutusu varsa kapat
             replyComposer?.classList.remove('is-open', 'show');
             quickFooter?.classList.add('is-hidden');
 
@@ -339,12 +343,10 @@
         document.getElementById('quickForwardBtn')?.addEventListener('click', openForwardComposer);
         document.getElementById('cancelForwardBtn')?.addEventListener('click', () => closeForwardComposer(true));
 
-        // Yanıtla açıldığında iletme kutusu açıksa kapat
         ['detailReplyTopBtn', 'quickReplyBtn'].forEach(id => {
             document.getElementById(id)?.addEventListener('click', () => closeForwardComposer(false));
         });
 
-        // Başka bir e-posta seçildiğinde veya detay kapatıldığında açık iletme kutusunu sıfırla
         document.getElementById('mailList')?.addEventListener('click', function (e) {
             if (e.target.closest('.split-mail-item') && !e.target.closest('.split-item-check, .mail-check, .split-item-star, button, a')) {
                 closeForwardComposer(true);

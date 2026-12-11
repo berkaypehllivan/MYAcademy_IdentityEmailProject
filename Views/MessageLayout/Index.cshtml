@@ -4,34 +4,17 @@
 
 <!DOCTYPE html>
 <html lang="tr">
-<script>
-        (function () {
-            if (localStorage.getItem('sidebarCollapsed') === 'true') {
-                document.documentElement.classList.add('sidebar-is-collapsed');
-            }
-            document.documentElement.classList.add('no-transitions');
-            window.addEventListener('DOMContentLoaded', function () {
-                requestAnimationFrame(function () {
-                    document.documentElement.classList.remove('no-transitions');
-                });
-            });
-        })();
-    </script>
-    @await Component.InvokeAsync("_MessageLayoutStyleComponentPartial")
+@await Component.InvokeAsync("_MessageLayoutStyleComponentPartial")
 <body>
-
     @await Component.InvokeAsync("_MessageLayoutSidebarComponentPartial")
 
     <div class="app-main">
-            @await Component.InvokeAsync("_MessageLayoutNavbarComponentPartial")
-
+        @await Component.InvokeAsync("_MessageLayoutNavbarComponentPartial")
         @RenderBody()
-
     </div>
 
-        @await Component.InvokeAsync("_MessageLayoutScriptsComponentPartial");
-            <partial name="_Toast" />
-            <partial name="_ConfirmAlert" />
-
-        </body>
+    @await Component.InvokeAsync("_MessageLayoutScriptsComponentPartial")
+    <partial name="_Toast" />
+    <partial name="_ConfirmAlert" />
+</body>
 </html>
