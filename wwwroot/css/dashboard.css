@@ -1,0 +1,544 @@
+﻿/* =========================================================
+   KONTROL PANELİ (Dashboard.cshtml)
+   ========================================================= */
+
+.dashboard-workspace {
+    max-width: 1240px;
+}
+
+/* =========================================================
+   ÜST BAŞLIK
+   ========================================================= */
+.dashboard-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.dashboard-greeting {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+}
+
+.dashboard-date {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* =========================================================
+   İSTATİSTİK KARTLARI
+   ========================================================= */
+.dashboard-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.dashboard-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.15s ease;
+}
+
+    .dashboard-stat-card:hover {
+        border-color: var(--primary-soft);
+    }
+
+.dashboard-stat-icon {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+}
+
+.dashboard-stat-card.is-inbox .dashboard-stat-icon {
+    background: var(--label-support-bg);
+    color: var(--label-support-text);
+}
+
+.dashboard-stat-card.is-unread .dashboard-stat-icon {
+    background: var(--label-important-bg);
+    color: var(--label-important-text);
+}
+
+.dashboard-stat-card.is-starred .dashboard-stat-icon {
+    background: var(--label-invoice-bg);
+    color: var(--label-invoice-text);
+}
+
+.dashboard-stat-card.is-sent .dashboard-stat-icon {
+    background: var(--primary-soft);
+    color: var(--primary-strong);
+}
+
+.dashboard-stat-card.is-draft .dashboard-stat-icon {
+    background: var(--label-personal-bg);
+    color: var(--label-personal-text);
+}
+
+.dashboard-stat-card.is-trash .dashboard-stat-icon {
+    background: var(--border-soft);
+    color: var(--text-muted);
+}
+
+.dashboard-stat-body {
+    min-width: 0;
+}
+
+.dashboard-stat-value {
+    display: block;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+}
+
+.dashboard-stat-label {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* =========================================================
+   ANA YERLEŞİM (İçerik + Yan Panel)
+   ========================================================= */
+.dashboard-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+    align-items: start;
+}
+
+.dashboard-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dashboard-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.dashboard-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.dashboard-panel-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.dashboard-panel-link {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--primary-strong);
+}
+
+    .dashboard-panel-link:hover {
+        text-decoration: underline;
+    }
+
+.dashboard-panel-body {
+    padding: 20px;
+}
+
+/* =========================================================
+   HAFTALIK AKTİVİTE GRAFİĞİ
+   ========================================================= */
+.dashboard-chart-legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+}
+
+.dashboard-chart-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dashboard-chart-legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+    .dashboard-chart-legend-dot.is-received {
+        background: var(--primary);
+    }
+
+    .dashboard-chart-legend-dot.is-sent {
+        background: var(--sidebar-bg);
+    }
+
+.dashboard-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    height: 160px;
+    padding-top: 10px;
+}
+
+.dashboard-chart-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+}
+
+.dashboard-chart-bars {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    width: 100%;
+}
+
+/* Çubuk yüksekliği view tarafında inline style="height: %" ile verilir */
+.dashboard-chart-bar {
+    flex: 1;
+    min-height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--border-soft);
+}
+
+    .dashboard-chart-bar.is-received {
+        background: var(--primary);
+    }
+
+    .dashboard-chart-bar.is-sent {
+        background: var(--sidebar-bg);
+    }
+
+.dashboard-chart-day-label {
+    margin-top: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+/* =========================================================
+   SON MESAJLAR LİSTESİ
+   ========================================================= */
+.dashboard-activity-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-activity-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border-soft);
+    transition: background-color 0.15s ease;
+}
+
+    .dashboard-activity-item:first-child {
+        border-top: 0;
+    }
+
+    .dashboard-activity-item:hover {
+        background: var(--surface-soft);
+    }
+
+    .dashboard-activity-item.is-unread .dashboard-activity-subject {
+        font-weight: 700;
+        color: var(--text);
+    }
+
+.dashboard-activity-avatar {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-soft);
+    color: var(--primary-strong);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.dashboard-activity-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.dashboard-activity-sender {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+}
+
+.dashboard-activity-subject {
+    margin-top: 1px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dashboard-activity-time {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.dashboard-activity-unread-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary);
+}
+
+/* =========================================================
+   HIZLI İŞLEMLER (Yan Panel)
+   ========================================================= */
+.dashboard-quick-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dashboard-quick-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2);
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+    .dashboard-quick-action:hover {
+        border-color: var(--primary-soft);
+        background: var(--primary-tint);
+        color: var(--primary-strong);
+    }
+
+    .dashboard-quick-action i {
+        font-size: 15px;
+        color: var(--primary);
+    }
+
+/* =========================================================
+   KATEGORİ DAĞILIMI (Yan Panel)
+   ========================================================= */
+.dashboard-category-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.dashboard-category-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+}
+
+.dashboard-category-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--text-2);
+}
+
+.dashboard-category-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dashboard-category-count {
+    color: var(--text-muted);
+}
+
+.dashboard-category-track {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border-soft);
+    overflow: hidden;
+}
+
+/* Çubuk genişliği view tarafında inline style="width: %" ile verilir */
+.dashboard-category-bar {
+    height: 100%;
+    border-radius: 3px;
+}
+
+/* =========================================================
+   DEPOLAMA KULLANIMI (Yan Panel)
+   ========================================================= */
+.dashboard-storage-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.dashboard-storage-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.dashboard-storage-total {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.dashboard-storage-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border-soft);
+    overflow: hidden;
+}
+
+/* Dolum oranı view tarafında inline style="width: %" ile verilir */
+.dashboard-storage-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--primary) 0%, var(--primary-strong) 100%);
+}
+
+.dashboard-storage-hint {
+    margin: 8px 0 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+/* =========================================================
+   DOĞRULAMA HATIRLATMA KARTI (Yan Panel)
+   ========================================================= */
+.dashboard-verify-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid #fde68a;
+    border-radius: var(--radius);
+    background: #fffbeb;
+}
+
+.dashboard-verify-icon {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 15px;
+}
+
+.dashboard-verify-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #92400e;
+}
+
+.dashboard-verify-text {
+    margin: 2px 0 10px;
+    font-size: 12.5px;
+    color: #92400e;
+}
+
+/* =========================================================
+   BOŞ DURUM
+   ========================================================= */
+.dashboard-empty {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* =========================================================
+   ERİŞİLEBİLİRLİK
+   ========================================================= */
+.dashboard-panel-link:focus-visible,
+.dashboard-quick-action:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-stat-card,
+    .dashboard-activity-item,
+    .dashboard-quick-action {
+        transition: none;
+    }
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+@media (max-width: 1199.98px) {
+    .dashboard-stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 991.98px) {
+    .dashboard-main-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

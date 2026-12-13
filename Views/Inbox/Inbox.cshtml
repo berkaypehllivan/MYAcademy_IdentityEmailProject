@@ -109,6 +109,8 @@
                 <a asp-action="Inbox" asp-route-filter="starred" asp-route-q="@currentQuery" asp-route-categoryId="@currentCategoryId" class="split-tab @(currentFilter == "starred" ? "active" : "")">Yıldızlı</a>
             </div>
 
+            @await Component.InvokeAsync("CategoryFilterBar", new { actionName = "Inbox", currentCategoryId = ViewBag.CurrentCategoryId as int?, currentFilter = currentFilter, currentQuery = currentQuery })
+
             <div class="split-list-subbar">
                 <label class="split-select-all">
                     <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Tümünü seç">
@@ -130,7 +132,6 @@
                 var isInitial = initialMail != null && mail.MessageId == initialMail.MessageId;
                 var avatarCls = AvatarClass(mail.SenderEmail);
                 var initials = Initials(mail.SenderFullName);
-                var labelCls = LabelClass(mail.CategoryName);
                 var fullDateStr = mail.SendDate.ToString("dd MMMM yyyy, HH:mm", tr);
 
                 <li class="split-mail-item @(isInitial ? "is-active" : "")"
@@ -141,8 +142,7 @@
                     data-email="@mail.SenderEmail"
                     data-subject="@mail.Subject"
                     data-date="@fullDateStr"
-                    data-category="@(mail.CategoryName ?? "")"
-                    data-label-class="@labelCls"
+                    data-categories='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mail.Categories.Select(c => new { id = c.CategoryId, name = c.CategoryName, color = c.ColorHex })))'
                     data-avatar-class="@avatarCls"
                     data-initials="@initials">
 
@@ -159,9 +159,11 @@
                         <div class="split-item-subject">@(string.IsNullOrWhiteSpace(mail.Subject) ? "(Konu yok)" : mail.Subject)</div>
                         <div class="split-item-preview">@Preview(mail.MessageDetail)</div>
                         <div class="split-item-footer">
-                            @if (!string.IsNullOrEmpty(mail.CategoryName))
+                            @foreach (var category in mail.Categories)
                             {
-                                <span class="split-label-pill @labelCls"><span class="split-label-dot"></span>@mail.CategoryName</span>
+                                <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                    <span class="split-label-dot"></span>@category.CategoryName
+                                </span>
                             }
                             <span class="split-unread-dot" @(mail.IsRead ? "hidden" : "")></span>
                         </div>
@@ -216,10 +218,16 @@
                         </span>
                     </div>
 
-                    <div class="split-detail-labels" id="detailLabelsRow" @(string.IsNullOrEmpty(initialMail?.CategoryName) ? "hidden" : "")>
-                        <span class="split-label-pill @(initialMail != null ? LabelClass(initialMail.CategoryName) : "label-work")" id="detailCategoryChip">
-                            <span class="split-label-dot"></span><span id="detailCategoryText">@(initialMail?.CategoryName ?? "")</span>
-                        </span>
+                    <div class="split-detail-labels" id="detailLabelsRow" @(initialMail == null || !initialMail.Categories.Any() ? "hidden" : "")>
+                        @if (initialMail != null)
+                        {
+                            @foreach (var category in initialMail.Categories)
+                            {
+                                <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                    <span class="split-label-dot"></span>@category.CategoryName
+                                </span>
+                            }
+                        }
                     </div>
 
                     <div class="split-detail-meta">
@@ -255,6 +263,18 @@
                             </div>
                             <textarea id="replyTextarea" name="Body" rows="5" placeholder="Yanıtınızı buraya yazın…" required></textarea>
                         </div>
+                        <div class="composer-category-section">
+                            <span class="composer-category-label">Kategoriler</span>
+                            <div class="compose-category-chips" id="replyCategoryChips">
+                                @foreach (var category in (ViewBag.AvailableCategories as List<Category> ?? new()))
+                                {
+                                    <label class="compose-category-chip" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                        <input type="checkbox" name="SelectedCategoryIds" value="@category.CategoryId" hidden />
+                                        <span class="split-label-dot"></span>@category.CategoryName
+                                    </label>
+                                }
+                            </div>
+                        </div>
                         <div class="reply-composer-actions">
                             <button type="submit" class="btn-compose"><i class="bi bi-send-fill"></i> Yanıtı Gönder</button>
                             <button type="button" class="btn-app-light" id="cancelReplyBtn">Vazgeç</button>
@@ -280,6 +300,18 @@
                                 <div class="forward-preview-label">İletilecek mesaj</div>
                                 <div class="forward-preview-subject" id="forwardPreviewSubject">@(initialMail?.Subject ?? "")</div>
                                 <div class="forward-preview-meta" id="forwardPreviewMeta">@(initialMail != null ? $"{initialMail.SenderFullName} — {initialMail.SendDate.ToString("dd MMMM yyyy, HH:mm", tr)}" : "")</div>
+                            </div>
+                        </div>
+                        <div class="composer-category-section">
+                            <span class="composer-category-label">Kategoriler</span>
+                            <div class="compose-category-chips" id="forwardCategoryChips">
+                                @foreach (var category in (ViewBag.AvailableCategories as List<Category> ?? new()))
+                                {
+                                    <label class="compose-category-chip" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                        <input type="checkbox" name="SelectedCategoryIds" value="@category.CategoryId" hidden />
+                                        <span class="split-label-dot"></span>@category.CategoryName
+                                    </label>
+                                }
                             </div>
                         </div>
                         <div class="reply-composer-actions">
@@ -324,6 +356,12 @@
 
         function openForwardComposer() {
             if (!forwardComposer) return;
+
+            const activeItem = document.querySelector('.split-mail-item.is-active');
+            let categories = [];
+            try { categories = JSON.parse(activeItem?.dataset.categories || "[]"); } catch { categories = []; }
+            presetCategoryChips('forwardCategoryChips', categories);
+
             replyComposer?.classList.remove('is-open', 'show');
             quickFooter?.classList.add('is-hidden');
 
@@ -336,6 +374,19 @@
             requestAnimationFrame(() => {
                 forwardComposer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 forwardToInput?.focus();
+            });
+        }
+
+        function resetCategoryChips(containerId) {
+            document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => {
+                cb.checked = false;
+            });
+        }
+
+        function presetCategoryChips(containerId, categories) {
+            const ids = new Set((categories || []).map(c => String(c.id)));
+            document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => {
+                cb.checked = ids.has(cb.value);
             });
         }
 

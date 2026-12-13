@@ -14,20 +14,12 @@
     var totalCount = allMessages.Count;
     var starredCount = allMessages.Count(x => x.IsStarred);
 
-    var categories = allMessages
-        .Where(m => !string.IsNullOrWhiteSpace(m.CategoryName))
-        .GroupBy(m => m.CategoryName!.Trim())
-        .Select(g => new { Name = g.Key, Count = g.Count() })
-        .ToList();
-
     var filteredMessages = currentFilter switch
     {
         "starred" => allMessages.Where(x => x.IsStarred).ToList(),
-        var f when f.StartsWith("cat:") => allMessages
-            .Where(x => string.Equals(x.CategoryName?.Trim(), f.Substring(4), StringComparison.OrdinalIgnoreCase))
-            .ToList(),
         _ => allMessages
     };
+
     var shownCount = filteredMessages.Count;
     var selectedId = ViewBag.SelectedId as Guid?;
     var initialMail = (selectedId.HasValue
@@ -86,6 +78,7 @@
 }
 
 <main class="split-mail-workspace @(initialMail != null ? "has-active-mail" : "")" id="splitMailWorkspace">
+
     <!-- SOL PANEL: LİSTE -->
     <aside class="split-list-pane" aria-label="Giden Kutusu Listesi">
         <div class="split-list-top">
@@ -119,15 +112,9 @@
                         <span class="split-tab-badge" id="starredBadge">@starredCount</span>
                     }
                 </a>
-                @foreach (var cat in categories)
-                {
-                    var catFilter = $"cat:{cat.Name}";
-                    <a asp-action="Sendbox" asp-route-filter="@catFilter" asp-route-q="@currentQuery"
-                       class="split-tab @(string.Equals(currentFilter, catFilter, StringComparison.OrdinalIgnoreCase) ? "active" : "")">
-                        @cat.Name
-                    </a>
-                }
             </div>
+
+            @await Component.InvokeAsync("CategoryFilterBar", new { actionName = "Sendbox", currentCategoryId = ViewBag.CurrentCategoryId as int?, currentFilter = currentFilter, currentQuery = currentQuery })
 
             <div class="split-list-subbar">
                 <label class="split-select-all">
@@ -150,7 +137,6 @@
                 var isInitial = initialMail != null && mail.MessageId == initialMail.MessageId;
                 var avatarCls = AvatarClass(mail.ReceiverEmail);
                 var initials = Initials(mail.ReceiverFullName);
-                var labelCls = LabelClass(mail.CategoryName);
                 var fullDateStr = mail.SendDate.ToString("dd MMMM yyyy, HH:mm", tr);
                 var displaySubject = string.IsNullOrWhiteSpace(mail.Subject) ? "(Konu yok)" : mail.Subject;
 
@@ -161,8 +147,7 @@
                     data-email="@mail.ReceiverEmail"
                     data-subject="@displaySubject"
                     data-date="@fullDateStr"
-                    data-category="@(mail.CategoryName ?? "")"
-                    data-label-class="@labelCls"
+                    data-categories='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mail.Categories.Select(c => new { id = c.CategoryId, name = c.CategoryName, color = c.ColorHex })))'
                     data-avatar-class="@avatarCls"
                     data-initials="@initials">
 
@@ -182,10 +167,15 @@
                         </div>
                         <div class="split-item-subject">@displaySubject</div>
                         <div class="split-item-preview">@Preview(mail.MessageDetail)</div>
-                        @if (!string.IsNullOrEmpty(mail.CategoryName))
+                        @if (mail.Categories.Any())
                         {
                             <div class="split-item-footer">
-                                <span class="split-label-pill @labelCls"><span class="split-label-dot"></span>@mail.CategoryName</span>
+                                @foreach (var category in mail.Categories)
+                                {
+                                    <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                        <span class="split-label-dot"></span>@category.CategoryName
+                                    </span>
+                                }
                             </div>
                         }
                     </div>
@@ -235,10 +225,16 @@
                         </span>
                     </div>
 
-                    <div class="split-detail-labels" id="detailLabelsRow" @(string.IsNullOrEmpty(initialMail?.CategoryName) ? "hidden" : "")>
-                        <span class="split-label-pill @(initialMail != null ? LabelClass(initialMail.CategoryName) : "label-work")" id="detailCategoryChip">
-                            <span class="split-label-dot"></span><span id="detailCategoryText">@(initialMail?.CategoryName ?? "")</span>
-                        </span>
+                    <div class="split-detail-labels" id="detailLabelsRow" @(initialMail == null || !initialMail.Categories.Any() ? "hidden" : "")>
+                        @if (initialMail != null)
+                        {
+                            @foreach (var category in initialMail.Categories)
+                            {
+                                <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                    <span class="split-label-dot"></span>@category.CategoryName
+                                </span>
+                            }
+                        }
                     </div>
 
                     <div class="split-detail-meta">
@@ -286,6 +282,18 @@
                                 <div class="forward-preview-meta" id="forwardPreviewMeta">@initialPreviewMeta</div>
                             </div>
                         </div>
+                        <div class="composer-category-section">
+                            <span class="composer-category-label">Kategoriler</span>
+                            <div class="compose-category-chips" id="forwardCategoryChips">
+                                @foreach (var category in (ViewBag.AvailableCategories as List<Category> ?? new()))
+                                {
+                                    <label class="compose-category-chip" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                        <input type="checkbox" name="SelectedCategoryIds" value="@category.CategoryId" hidden />
+                                        <span class="split-label-dot"></span>@category.CategoryName
+                                    </label>
+                                }
+                            </div>
+                        </div>
                         <div class="reply-composer-actions">
                             <button type="submit" class="btn-compose"><i class="bi bi-forward-fill"></i> Mesajı İlet</button>
                             <button type="button" class="btn-app-light" id="cancelForwardBtn">Vazgeç</button>
@@ -303,6 +311,7 @@
 
 <script src="~/js/mailbox-selection.js"></script>
 <script src="~/js/recipient-autocomplete.js"></script>
+
 <script>
     initRecipientAutocomplete(
         document.getElementById('forwardTo'),
@@ -319,8 +328,6 @@
         const detailSubject = document.getElementById('detailSubject');
         const detailStarredBadge = document.getElementById('detailStarredBadge');
         const detailLabelsRow = document.getElementById('detailLabelsRow');
-        const detailCategoryChip = document.getElementById('detailCategoryChip');
-        const detailCategoryText = document.getElementById('detailCategoryText');
         const detailAvatar = document.getElementById('detailAvatar');
         const detailReceiverName = document.getElementById('detailReceiverName');
         const detailReceiverEmail = document.getElementById('detailReceiverEmail');
@@ -349,6 +356,11 @@
 
         function openForwardComposer() {
             if (!forwardComposer) return;
+
+            let categories = [];
+            try { categories = JSON.parse(activeItem?.dataset.categories || "[]"); } catch { categories = []; }
+            presetCategoryChips('forwardCategoryChips', categories);
+
             quickFooter?.classList.add('is-hidden');
             forwardComposer.classList.add('show');
             clearTimeout(forwardOpenTimer);
@@ -359,6 +371,19 @@
             requestAnimationFrame(() => {
                 forwardComposer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 forwardToInput?.focus();
+            });
+        }
+
+        function resetCategoryChips(containerId) {
+            document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => {
+                cb.checked = false;
+            });
+        }
+
+        function presetCategoryChips(containerId, categories) {
+            const ids = new Set((categories || []).map(c => String(c.id)));
+            document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => {
+                cb.checked = ids.has(cb.value);
             });
         }
 
@@ -394,8 +419,6 @@
             const email = item.dataset.email || '';
             const subject = item.dataset.subject || '';
             const date = item.dataset.date || '';
-            const category = item.dataset.category || '';
-            const labelClass = item.dataset.labelClass || 'label-work';
             const avatarClass = item.dataset.avatarClass || 'avatar-sage';
             const initials = item.dataset.initials || '?';
 
@@ -410,14 +433,20 @@
             detailAvatar.className = `split-detail-avatar ${avatarClass}`;
             detailAvatar.textContent = initials;
 
-            if (category) {
+            let categories = [];
+            try { categories = JSON.parse(item.dataset.categories || "[]"); } catch { categories = []; }
+
+            if (categories.length > 0) {
                 detailLabelsRow.hidden = false;
-                detailCategoryChip.className = `split-label-pill ${labelClass}`;
-                detailCategoryText.textContent = category;
+                detailLabelsRow.innerHTML = categories.map(c =>
+                    `<span class="split-label-pill" style="--chip-color:${c.color || "#64748B"}">
+               <span class="split-label-dot"></span>${c.name}
+             </span>`
+                ).join("");
             } else {
                 detailLabelsRow.hidden = true;
+                detailLabelsRow.innerHTML = "";
             }
-
             syncStarUi(isStarred);
 
             const tpl = document.getElementById(`mail-body-tpl-${id}`);

@@ -73,13 +73,24 @@
     el("detailAvatar").className = `split-detail-avatar ${d.avatarClass || "avatar-sage"}`;
     el("detailAvatar").textContent = d.initials || "?";
 
-    if (d.category) {
-      el("detailLabelsRow").hidden = false;
-      el("detailCategoryChip").className = `split-label-pill ${d.labelClass || "label-work"}`;
-      el("detailCategoryText").textContent = d.category;
-    } else {
-      el("detailLabelsRow").hidden = true;
-    }
+      if (d.categories) {
+          let categories = [];
+          try { categories = JSON.parse(d.categories); } catch { categories = []; }
+
+          if (categories.length > 0) {
+              el("detailLabelsRow").hidden = false;
+              el("detailLabelsRow").innerHTML = categories.map(c =>
+                  `<span class="split-label-pill" style="--chip-color:${c.color || "#64748B"}">
+         <span class="split-label-dot"></span>${c.name}
+       </span>`
+              ).join("");
+          } else {
+              el("detailLabelsRow").hidden = true;
+              el("detailLabelsRow").innerHTML = "";
+          }
+      } else {
+          el("detailLabelsRow").hidden = true;
+      }
 
     const tpl = el(`mail-body-tpl-${d.id}`);
     el("detailBody").innerHTML = tpl ? tpl.innerHTML : "";
@@ -147,7 +158,8 @@
   el("detailCloseBtn")?.addEventListener("click", closeMail);
   el("mobileBackBtn")?.addEventListener("click", closeMail);
 
-  const openReply = () => {
+    const openReply = () => {
+    resetCategoryChips('replyCategoryChips');
     el("detailQuickFooter")?.classList.add("is-hidden");
     el("inlineReplyComposer")?.classList.add("show");
     el("replyTextarea")?.focus();

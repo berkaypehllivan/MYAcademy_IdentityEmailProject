@@ -5,6 +5,7 @@ public class SidebarViewModel
     public int DraftCount { get; set; }
     public int StarredCount { get; set; }
     public int TrashCount { get; set; }
+    public bool CanManageCategories { get; set; }
     public List<CategoryItemViewModel> Categories { get; set; } = new();
 
 }

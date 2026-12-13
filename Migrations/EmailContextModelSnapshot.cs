@@ -17,7 +17,7 @@ namespace MYAcademy_IdentityEmailProject.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -122,6 +122,9 @@ namespace MYAcademy_IdentityEmailProject.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ColorHex")
+                        .HasColumnType("nvarchar(max)");
+
                     b.HasKey("CategoryId");
 
                     b.ToTable("Categories");
@@ -132,9 +135,6 @@ namespace MYAcademy_IdentityEmailProject.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("CategoryId")
-                        .HasColumnType("int");
 
                     b.Property<string>("MessageDetail")
                         .IsRequired()
@@ -159,9 +159,22 @@ namespace MYAcademy_IdentityEmailProject.Migrations
 
                     b.HasKey("Id");
 
+                    b.ToTable("Messages");
+                });
+
+            modelBuilder.Entity("MYAcademy_IdentityEmailProject.Entities.MessageCategory", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.HasKey("MessageId", "CategoryId");
+
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Messages");
+                    b.ToTable("MessageCategories");
                 });
 
             modelBuilder.Entity("MYAcademy_IdentityEmailProject.Entities.MessageUserState", b =>
@@ -331,15 +344,23 @@ namespace MYAcademy_IdentityEmailProject.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("MYAcademy_IdentityEmailProject.Entities.Message", b =>
+            modelBuilder.Entity("MYAcademy_IdentityEmailProject.Entities.MessageCategory", b =>
                 {
                     b.HasOne("MYAcademy_IdentityEmailProject.Entities.Category", "Category")
-                        .WithMany("Messages")
+                        .WithMany("MessageCategories")
                         .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MYAcademy_IdentityEmailProject.Entities.Message", "Message")
+                        .WithMany("MessageCategories")
+                        .HasForeignKey("MessageId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Category");
+
+                    b.Navigation("Message");
                 });
 
             modelBuilder.Entity("MYAcademy_IdentityEmailProject.Entities.MessageUserState", b =>
@@ -414,11 +435,13 @@ namespace MYAcademy_IdentityEmailProject.Migrations
 
             modelBuilder.Entity("MYAcademy_IdentityEmailProject.Entities.Category", b =>
                 {
-                    b.Navigation("Messages");
+                    b.Navigation("MessageCategories");
                 });
 
             modelBuilder.Entity("MYAcademy_IdentityEmailProject.Entities.Message", b =>
                 {
+                    b.Navigation("MessageCategories");
+
                     b.Navigation("UserStates");
                 });
 #pragma warning restore 612, 618

@@ -9,9 +9,11 @@ namespace MYAcademy_IdentityEmailProject.Controllers;
 public class InboxController : BaseMessageController
 {
     private readonly IInboxService _inboxService;
-    public InboxController(UserManager<AppUser> userManager, IInboxService inboxService) : base(userManager)
+    private readonly ICategoryService _categoryService;
+    public InboxController(UserManager<AppUser> userManager, IInboxService inboxService, ICategoryService categoryService) : base(userManager)
     {
         _inboxService = inboxService;
+        _categoryService = categoryService;
     }
 
     [HttpGet]
@@ -26,6 +28,7 @@ public class InboxController : BaseMessageController
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
         ViewBag.CurrentCategoryId = categoryId;
         ViewBag.SelectedId = selectedId;
+        ViewBag.AvailableCategories = await _categoryService.GetAllCategoriesAsync();
         return View(messages);
     }
 

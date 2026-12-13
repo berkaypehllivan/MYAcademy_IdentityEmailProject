@@ -127,58 +127,19 @@
                     <span class="sidebar-text">Profilim</span>
                 </a>
             </li>
-           </ul>
-
-        <div class="sidebar-heading sidebar-heading-labels d-flex align-items-center justify-content-between pe-2">
-            <span class="sidebar-text">Etiketler</span>
-            <button type="button" class="btn btn-sm p-0 border-0 text-muted sidebar-add-label-btn"
-                    data-bs-toggle="modal" data-bs-target="#addCategoryModal"
-                    data-sidebar-tooltip="Yeni Etiket Ekle" aria-label="Yeni Etiket Ekle">
-                <i class="bi bi-plus-lg"></i>
-            </button>
-        </div>
-        <ul class="sidebar-menu">
-            @foreach (var cat in Model.Categories)
+            @if (Model.CanManageCategories)
             {
-                var isCatActive = currentCategory == cat.CategoryId.ToString() ? "active" : "";
                 <li>
-                    <a asp-controller="Inbox" asp-action="Inbox" asp-route-categoryId="@cat.CategoryId"
-                       class="sidebar-link @isCatActive"
-                       data-sidebar-tooltip="@cat.CategoryName">
-                        <i class="bi bi-tag-fill @TagColorClass(cat.CategoryName)"></i>
-                        <span class="sidebar-text">@cat.CategoryName</span>
-                        @if (cat.MessageCount > 0)
-                        {
-                            <span class="sidebar-count">@cat.MessageCount</span>
-                        }
+                    <a asp-controller="Category" asp-action="Index"
+                       class="sidebar-link @ActiveIf("Category", "Index")"
+                       data-sidebar-tooltip="Kategori Yönetimi">
+                        <i class="bi bi-tags"></i>
+                        <span class="sidebar-text">Kategori Yönetimi</span>
                     </a>
                 </li>
             }
-        </ul>
+           </ul>
     </nav>
 </aside>
 
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-<!-- Yeni Etiket Ekleme Modalı -->
-<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <form asp-controller="Category" asp-action="CreateCategory" method="post">
-                <div class="modal-header">
-                    <h6 class="modal-title">Yeni Etiket Oluştur</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
-                </div>
-                <div class="modal-body">
-                    <label class="form-label small text-muted">Etiket Adı</label>
-                    <input type="text" name="CategoryName" class="form-control form-control-sm"
-                           placeholder="Örn: Fatura, Proje, Destek" required maxlength="30" />
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Vazgeç</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Kaydet</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>

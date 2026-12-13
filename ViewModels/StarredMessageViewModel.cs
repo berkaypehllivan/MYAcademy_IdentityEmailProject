@@ -10,5 +10,5 @@ public class StarredMessageViewModel
     public string MessageDetail { get; set; } = string.Empty;
     public DateTime SendDate { get; set; }
     public bool IsRead { get; set; }
-    public string? CategoryName { get; set; }
+    public List<MessageCategoryViewModel> Categories { get; set; } = new();
 }

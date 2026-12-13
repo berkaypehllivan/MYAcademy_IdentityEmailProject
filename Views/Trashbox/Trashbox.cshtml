@@ -133,6 +133,8 @@
                 </a>
             </div>
 
+            @await Component.InvokeAsync("CategoryFilterBar", new { actionName = "Trashbox", currentCategoryId = ViewBag.CurrentCategoryId as int?, currentFilter = currentFilter, currentQuery = currentQuery })
+
             <div class="split-list-subbar">
                 <label class="split-select-all">
                     <input class="form-check-input" type="checkbox" id="selectAll" aria-label="Tümünü seç">
@@ -170,7 +172,7 @@
 
                 <li class="split-mail-item @(isInitial ? "is-active" : "")"
                     data-id="@item.MessageId"
-                    data-category="@item.Category"
+                    data-categories='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Categories.Select(c => new { id = c.CategoryId, name = c.CategoryName, color = c.ColorHex })))'
                     data-badge-class="@badgeCls"
                     data-has-counterpart="@(hasCounterpart ? "true" : "false")"
                     data-party="@displayParty"
@@ -218,7 +220,12 @@
                         <div class="split-item-subject @(hasSubject ? "" : "text-muted fst-italic")">@displaySubject</div>
                         <div class="split-item-preview">@Preview(item.MessageDetail)</div>
                         <div class="split-item-footer">
-                            <span class="split-label-pill @badgeCls"><span class="split-label-dot"></span>@item.Category</span>
+                            @foreach (var category in item.Categories)
+                            {
+                                <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                    <span class="split-label-dot"></span>@category.CategoryName
+                                </span>
+                            }
                         </div>
                     </div>
 
@@ -259,11 +266,16 @@
                     <div class="split-detail-subject-row">
                         <h2 class="split-detail-subject" id="detailSubject">@initialSubject</h2>
                     </div>
-
-                    <div class="split-detail-labels">
-                        <span class="split-label-pill @CategoryBadgeClass(initialCategory)" id="detailCategoryChip">
-                            <span class="split-label-dot"></span><span id="detailCategoryText">@initialCategory</span>
-                        </span>
+                    <div class="split-detail-labels" id="detailLabelsRow" @(initialItem == null || !initialItem.Categories.Any() ? "hidden" : "")>
+                        @if (initialItem != null)
+                        {
+                            @foreach (var category in initialItem.Categories)
+                            {
+                                <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                    <span class="split-label-dot"></span>@category.CategoryName
+                                </span>
+                            }
+                        }
                     </div>
 
                     <div class="split-detail-meta">
@@ -316,8 +328,6 @@
     </section>
 </main>
 
-<!-- trashbox -->
-
 <form asp-action="PermanentlyDelete" method="post" id="bulkDeleteForm" style="display:none;">
     <div id="bulkDeleteInputs"></div>
 </form>
@@ -336,8 +346,7 @@
         const detailView = document.getElementById('detailView');
         const detailBody = document.getElementById('detailBody');
         const detailSubject = document.getElementById('detailSubject');
-        const detailCategoryChip = document.getElementById('detailCategoryChip');
-        const detailCategoryText = document.getElementById('detailCategoryText');
+        const detailLabelsRow = document.getElementById('detailLabelsRow');
         const detailAvatar = document.getElementById('detailAvatar');
         const detailPartyName = document.getElementById('detailPartyName');
         const detailPartyEmail = document.getElementById('detailPartyEmail');
@@ -382,8 +391,20 @@
             console.log('[trashbox] renderItem', id);
 
             detailSubject.textContent = subject;
-            detailCategoryChip.className = `split-label-pill ${badgeClass}`;
-            detailCategoryText.textContent = category;
+            let categories = [];
+            try { categories = JSON.parse(item.dataset.categories || "[]"); } catch { categories = []; }
+
+            if (categories.length > 0) {
+                detailLabelsRow.hidden = false;
+                detailLabelsRow.innerHTML = categories.map(c =>
+                    `<span class="split-label-pill" style="--chip-color:${c.color || "#64748B"}">
+               <span class="split-label-dot"></span>${c.name}
+             </span>`
+                ).join("");
+            } else {
+                detailLabelsRow.hidden = true;
+                detailLabelsRow.innerHTML = "";
+            }
 
             detailAvatar.className = `split-detail-avatar ${avatarClass}`;
             if (hasCounterpart) {

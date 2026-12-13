@@ -2,44 +2,86 @@
     ViewData["Title"] = "Sunucu Hatası";
 }
 
-<div class="error-code" aria-hidden="true">
-    <span>5</span>
-    <span class="error-code-icon"><i class="bi bi-exclamation-triangle"></i></span>
-    <span>0</span>
-</div>
+<section class="error-card error-card--500" aria-labelledby="errorTitle">
+    <header class="error-card-top">
+        <div class="error-status-badge">
+            <span class="error-status-dot" aria-hidden="true"></span>
+            <span>HTTP 500 · SUNUCU HATASI</span>
+        </div>
+        <span class="error-watermark" aria-hidden="true">500</span>
+    </header>
 
-<span class="error-label">Hata 500</span>
-<h1 class="error-title">Beklenmedik bir hata oluştu</h1>
-<p class="error-text">
-    Sunucumuzda teknik bir sorun oluştu. Ekibimiz otomatik olarak bilgilendirildi,
-    lütfen birkaç dakika sonra tekrar deneyin.
-</p>
+    <div class="error-card-body">
+        <div class="error-heading-row">
+            <div class="error-icon-box" aria-hidden="true">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div>
+                <h1 class="error-title" id="errorTitle">Beklenmedik bir sunucu hatası oluştu</h1>
+                <p class="error-subtitle">İsteğiniz şu anda tamamlanamadı.</p>
+            </div>
+        </div>
 
-<div class="error-actions">
-    <button type="button" class="btn-primary-app" id="reloadButton">
-        <i class="bi bi-arrow-clockwise"></i>
-        Sayfayı Yenile
-    </button>
-    <a asp-controller="Inbox" asp-action="Inbox" class="btn-outline-app">
-        <i class="bi bi-inbox"></i>
-        Gelen Kutusuna Dön
-    </a>
-</div>
+        <p class="error-text">
+            Posta sunucumuzda geçici bir teknik aksaklık meydana geldi. Durum kayıt altına alındı;
+            kısa bir süre bekledikten sonra sayfayı yenileyerek tekrar deneyebilirsiniz.
+        </p>
 
-<button type="button" class="back-link" id="backButton">
-    <i class="bi bi-arrow-left"></i>
-    Önceki sayfaya dön
-</button>
+        <div class="error-meta">
+            <div class="error-meta-row">
+                <span class="error-meta-key">Durum</span>
+                <span class="error-meta-val">Sunucu tarafında beklenmeyen kesinti</span>
+            </div>
+            <!-- Varsa izleme kimliğini bağlayabilirsiniz: @Model?.RequestId -->
+            <div class="error-meta-row">
+                <span class="error-meta-key">İzleme Kodu</span>
+                <span class="error-meta-val"><code>#REQ-000000</code></span>
+            </div>
+        </div>
 
-<!-- Varsa istek/izleme kimliğini burada gösterebilirsiniz, örn: @Model?.RequestId -->
-<p class="error-ref">Sorunu bildirirken bu kodu paylaşmanız çözümü hızlandırır: <code>#REQ-000000</code></p>
+        <div class="error-actions">
+            <button type="button" class="btn-primary-app" id="reloadButton">
+                <i class="bi bi-arrow-clockwise"></i>
+                Sayfayı Yenile
+            </button>
+            <a asp-controller="Inbox" asp-action="Inbox" class="btn-outline-app">
+                <i class="bi bi-inbox"></i>
+                Gelen Kutusuna Dön
+            </a>
+            <button type="button" class="back-link" id="backButton">
+                <i class="bi bi-arrow-left"></i>
+                Geri Dön
+            </button>
+        </div>
+    </div>
 
-<nav class="helpful-links" aria-labelledby="helpfulTitle">
-    <h2 class="helpful-title" id="helpfulTitle">Şunlar işinize yarayabilir</h2>
-    <ul class="helpful-list">
-        <li><a href="#"><i class="bi bi-question-circle"></i>Yardım</a></li>
-        <li><a href="#"><i class="bi bi-life-preserver"></i>Destek Talebi</a></li>
-        <li><a href="#"><i class="bi bi-activity"></i>Durum Sayfası</a></li>
-        <li><a asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid"></i>Dashboard'a Git</a></li>
-    </ul>
-</nav>
+    <nav class="helpful-links" aria-labelledby="helpfulTitle">
+        <h2 class="helpful-title" id="helpfulTitle">Hızlı Geçiş</h2>
+        <ul class="helpful-list">
+            <li>
+                <a href="#">
+                    <i class="bi bi-question-circle"></i>
+                    <span>Yardım</span>
+                </a>
+            </li>
+            <li>
+                <a href="#">
+                    <i class="bi bi-life-preserver"></i>
+                    <span>Destek Talebi</span>
+                </a>
+            </li>
+            <li>
+                <a href="#">
+                    <i class="bi bi-activity"></i>
+                    <span>Durum Sayfası</span>
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Dashboard" asp-action="Index">
+                    <i class="bi bi-grid"></i>
+                    <span>Dashboard'a Git</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</section>

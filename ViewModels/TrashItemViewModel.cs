@@ -9,4 +9,5 @@ public class TrashItemViewModel
     public string Subject { get; set; } = string.Empty;
     public string MessageDetail { get; set; } = string.Empty;
     public DateTime SendDate { get; set; }
+    public List<MessageCategoryViewModel> Categories { get; set; } = new();
 }
