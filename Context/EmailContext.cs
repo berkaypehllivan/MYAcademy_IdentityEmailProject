@@ -37,9 +37,25 @@ public class EmailContext : IdentityDbContext<AppUser>
             .HasForeignKey(s => s.AppUserId)
             .OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<MessageCategory>(b =>
+        {
+            b.HasKey(mc => new { mc.MessageId, mc.CategoryId });
+
+            b.HasOne(mc => mc.Message)
+            .WithMany(m => m.MessageCategories)
+            .HasForeignKey(mc => mc.MessageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(mc => mc.Category)
+            .WithMany(c => c.MessageCategories)
+            .HasForeignKey(mc => mc.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+        });
     }
 
     public DbSet<Category> Categories { get; set; }
     public DbSet<Message> Messages { get; set; }
     public DbSet<MessageUserState> MessageUserStates { get; set; }
+    public DbSet<MessageCategory> MessageCategories { get; set; }
 }

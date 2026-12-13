@@ -80,3 +80,16 @@ function initMailSelection() {
 
   return {getCheckboxes, getSelectedIds, updateSelectionUi};
 }
+
+function resetCategoryChips(containerId) {
+    document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach((cb) => {
+        cb.checked = false;
+    });
+}
+
+function presetCategoryChips(containerId, categories) {
+    const ids = new Set((categories || []).map((c) => String(c.id)));
+    document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach((cb) => {
+        cb.checked = ids.has(cb.value);
+    });
+}

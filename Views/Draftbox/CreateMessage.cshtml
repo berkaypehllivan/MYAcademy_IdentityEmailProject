@@ -2,6 +2,7 @@
 @model CreateMessageViewModel
 @{
     var isEditingDraft = Model.DraftId.HasValue;
+    var availableCategories = ViewBag.AvailableCategories as List<Category> ?? new();
     ViewData["Title"] = isEditingDraft ? "Taslağı Düzenle" : "Yeni Mesaj";
     Layout = "~/Views/MessageLayout/Index.cshtml";
 }
@@ -59,6 +60,20 @@
                           aria-label="Mesaj içeriği"></textarea>
             </div>
             <span asp-validation-for="MessageDetail" class="compose-error"></span>
+
+            <div class="compose-field compose-categories">
+                <label>Kategoriler</label>
+                <div class="compose-category-chips">
+                    @foreach (var category in availableCategories)
+                    {
+                        var isChecked = Model.SelectedCategoryIds.Contains(category.CategoryId);
+                        <label class="compose-category-chip @(isChecked ? "is-checked" : "")" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                            <input type="checkbox" name="SelectedCategoryIds" value="@category.CategoryId" @(isChecked ? "checked" : "") hidden />
+                            <span class="split-label-dot"></span>@category.CategoryName
+                        </label>
+                    }
+                </div>
+            </div>
 
             <!-- İşlemler -->
             <div class="compose-actions">

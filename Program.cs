@@ -52,6 +52,8 @@ builder.Services.AddScoped<IStarredboxService, StarredboxService>();
 builder.Services.AddScoped<IDraftboxService, DraftboxService>();
 builder.Services.AddScoped<IMessageActionsService, MessageActionsService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+
 
 var app = builder.Build();
 

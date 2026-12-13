@@ -9,23 +9,27 @@ namespace MYAcademy_IdentityEmailProject.Controllers;
 public class StarredboxController : BaseMessageController
 {
     private readonly IStarredboxService _starredboxService;
+    private readonly ICategoryService _categoryService;
 
-    public StarredboxController(UserManager<AppUser> userManager, IStarredboxService starredboxService) : base(userManager)
+    public StarredboxController(UserManager<AppUser> userManager, IStarredboxService starredboxService, ICategoryService categoryService) : base(userManager)
     {
         _starredboxService = starredboxService;
+        _categoryService = categoryService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Starredbox(string? q, string? filter, Guid? selectedId)
+    public async Task<IActionResult> Starredbox(string? q, string? filter, int? categoryId, Guid? selectedId)
     {
         var currentUser = await GetCurrentUserAsync();
         if (currentUser == null)
             return RedirectToAction("SignIn", "Login");
 
-        var starredMessages = await _starredboxService.GetStarredAsync(currentUser.Email!, q);
+        var starredMessages = await _starredboxService.GetStarredAsync(currentUser.Email!, q, categoryId);
 
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        ViewBag.CurrentCategoryId = categoryId;
         ViewBag.SelectedId = selectedId;
+        ViewBag.AvailableCategories = await _categoryService.GetAllCategoriesAsync();
         return View(starredMessages);
     }
 

@@ -11,8 +11,8 @@ public class Message
     public DateTime SendDate { get; set; }
     public string MessageDetail { get; set; }
     public MessageStatus Status { get; set; } = MessageStatus.Draft;
-    public int CategoryId { get; set; }
-    public Category Category { get; set; }
+
+    public List<MessageCategory> MessageCategories { get; set; }
 
     public List<MessageUserState> UserStates { get; set; } = new();
 }

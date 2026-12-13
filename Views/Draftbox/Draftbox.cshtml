@@ -258,9 +258,6 @@
                             <span class="compose-divider"></span>
                             <span class="compose-counter" id="draftCharCounter">0 / 5000</span>
 
-                            <span class="compose-hint">
-                                <kbd>Ctrl</kbd> + <kbd>Enter</kbd> ile gönder
-                            </span>
                         </div>
                     </div>
                 </form>
@@ -373,13 +370,6 @@
 
         detailCloseBtn?.addEventListener('click', closeDetail);
         mobileBackBtn?.addEventListener('click', closeDetail);
-
-        form?.addEventListener('keydown', (e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                e.preventDefault();
-                form.requestSubmit(draftSendBtn);
-            }
-        });
 
         form?.addEventListener('submit', (e) => {
             if (e.submitter?.value !== 'draft' && !form.checkValidity()) return;

@@ -21,21 +21,28 @@ public class StarredboxService : IStarredboxService
         _counterpartHelper = counterpartHelper;
     }
 
-    public async Task<List<StarredMessageViewModel>> GetStarredAsync(string currentUserEmail, string? searchTerm = null)
+    public async Task<List<StarredMessageViewModel>> GetStarredAsync(string currentUserEmail, string? searchTerm = null, int? categoryId = null)
     {
         var user = await _userManager.FindByEmailAsync(currentUserEmail);
         if (user is null) return new List<StarredMessageViewModel>();
 
         var query = _context.MessageUserStates
-            .Include(s => s.Message).ThenInclude(m => m.Category)
-            .Where(s => s.AppUserId == user.Id && s.IsStarred && !s.IsDeleted);
+            .Where(s => s.AppUserId == user.Id && s.IsStarred && !s.IsDeleted)
+            .FilterByCategory(categoryId);
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
             var term = searchTerm.Trim();
             query = query.Where(s => s.Message.Subject.Contains(term) || s.Message.MessageDetail.Contains(term));
         }
-        var rows = await query.OrderByDescending(s => s.Message.SendDate).ToListAsync();
+
+        var rows = await query
+            .Include(s => s.Message)
+                .ThenInclude(m => m.MessageCategories)
+                    .ThenInclude(mc => mc.Category)
+            .OrderByDescending(s => s.Message.SendDate)
+            .ToListAsync();
+
         var counterparts = await _counterpartHelper.ResolveAsync(rows, currentUserEmail);
 
         return rows.Select(s =>
@@ -51,7 +58,15 @@ public class StarredboxService : IStarredboxService
                 MessageDetail = s.Message.MessageDetail,
                 SendDate = s.Message.SendDate,
                 IsRead = s.IsRead,
-                CategoryName = s.Message.Category?.CategoryName
+                Categories = s.Message.MessageCategories
+            .Select(mc => new MessageCategoryViewModel
+            {
+                CategoryId = mc.CategoryId,
+                CategoryName = mc.Category.CategoryName,
+                ColorHex = mc.Category.ColorHex
+            })
+            .ToList()
+
             };
         }).ToList();
     }

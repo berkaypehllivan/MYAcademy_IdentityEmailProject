@@ -46,6 +46,8 @@ public class _MessageLayoutSidebarComponentPartial : ViewComponent
             TrashCount = await _context.MessageUserStates
                 .CountAsync(s => s.AppUserId == userId && s.IsDeleted),
 
+            CanManageCategories = string.Equals(user.Email, "berkaypehlivan75@gmail.com", StringComparison.OrdinalIgnoreCase),
+
             Categories = await _context.Categories
                 .Select(c => new CategoryItemViewModel
                 {
@@ -53,8 +55,7 @@ public class _MessageLayoutSidebarComponentPartial : ViewComponent
                     CategoryName = c.CategoryName,
                     MessageCount = _context.MessageUserStates.Count(s =>
                         s.AppUserId == userId && !s.IsDeleted &&
-                        s.Message.ReceiverEmail == userEmail &&
-                        s.Message.CategoryId == c.CategoryId)
+                        s.Message.ReceiverEmail == userEmail)
                 })
                 .ToListAsync()
         };

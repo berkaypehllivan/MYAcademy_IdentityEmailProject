@@ -9,22 +9,26 @@ namespace MYAcademy_IdentityEmailProject.Controllers;
 public class SendboxController : BaseMessageController
 {
     private readonly ISendboxService _sendboxService;
-    public SendboxController(UserManager<AppUser> userManager, ISendboxService sendboxService) : base(userManager)
+    private readonly ICategoryService _categoryService;
+    public SendboxController(UserManager<AppUser> userManager, ISendboxService sendboxService, ICategoryService categoryService) : base(userManager)
     {
         _sendboxService = sendboxService;
+        _categoryService = categoryService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Sendbox(string? q, string? filter, Guid? selectedId)
+    public async Task<IActionResult> Sendbox(string? q, string? filter, int? categoryId, Guid? selectedId)
     {
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null)
             return RedirectToAction("SignIn", "Login");
 
-        var messages = await _sendboxService.GetSentMessagesAsync(currentUser.Email, q);
+        var messages = await _sendboxService.GetSentMessagesAsync(currentUser.Email!, q, categoryId);
 
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        ViewBag.CurrentCategoryId = categoryId;
         ViewBag.SelectedId = selectedId;
+        ViewBag.AvailableCategories = await _categoryService.GetAllCategoriesAsync();
         return View(messages);
     }
 

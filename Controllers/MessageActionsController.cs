@@ -11,10 +11,12 @@ public class MessageActionsController : BaseMessageController
 {
     private readonly IInboxService _inboxService;
     private readonly IMessageActionsService _messageActionsService;
-    public MessageActionsController(UserManager<AppUser> userManager, IInboxService inboxService, IMessageActionsService messageActionsService) : base(userManager)
+    private readonly ICategoryService _categoryService;
+    public MessageActionsController(UserManager<AppUser> userManager, IInboxService inboxService, IMessageActionsService messageActionsService, ICategoryService categoryService) : base(userManager)
     {
         _inboxService = inboxService;
         _messageActionsService = messageActionsService;
+        _categoryService = categoryService;
     }
 
     [HttpPost]
@@ -61,9 +63,16 @@ public class MessageActionsController : BaseMessageController
         if (!canAccess)
             return RedirectToAction("Page403", "ErrorPages");
 
-        await _messageActionsService.ReplyAsync(model.OriginalMessageId, currentUser.Email!, model.Body);
-        this.SetToastMessage("Yanıtınız gönderildi.", ToastType.Success);
+        var newMessageId = await _messageActionsService.ReplyAsync(model.OriginalMessageId, currentUser.Email!, model.Body);
+        if (newMessageId is null)
+        {
+            this.SetToastMessage("Yanıt gönderilemedi.", ToastType.Error);
+            return RedirectToAction("Inbox", "Inbox", new { selectedId = model.OriginalMessageId });
+        }
 
+        await _categoryService.ReplaceCategoriesForMessageAsync(newMessageId.Value, model.SelectedCategoryIds);
+
+        this.SetToastMessage("Yanıtınız gönderildi.", ToastType.Success);
         return RedirectToAction("Inbox", "Inbox", new { selectedId = model.OriginalMessageId });
     }
 
@@ -100,9 +109,16 @@ public class MessageActionsController : BaseMessageController
             return RedirectToBox();
         }
 
-        await _messageActionsService.ForwardAsync(model.OriginalMessageId, currentUser.Email!, model.To, model.Note);
-        this.SetToastMessage($"{model.To} adresine iletildi.", ToastType.Success);
+        var newMessageId = await _messageActionsService.ForwardAsync(model.OriginalMessageId, currentUser.Email!, model.To, model.Note);
+        if (newMessageId is null)
+        {
+            this.SetToastMessage("Mesaj iletilemedi.", ToastType.Error);
+            return RedirectToBox();
+        }
 
+        await _categoryService.ReplaceCategoriesForMessageAsync(newMessageId.Value, model.SelectedCategoryIds);
+
+        this.SetToastMessage($"{model.To} adresine iletildi.", ToastType.Success);
         return RedirectToBox();
     }
 
