@@ -148,6 +148,7 @@
                     data-subject="@displaySubject"
                     data-date="@fullDateStr"
                     data-categories='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mail.Categories.Select(c => new { id = c.CategoryId, name = c.CategoryName, color = c.ColorHex })))'
+                    data-tags='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mail.Tags.Select(t => new { id = t.TagId, name = t.TagName, color = t.ColorHex })))'
                     data-avatar-class="@avatarCls"
                     data-initials="@initials">
 
@@ -165,8 +166,10 @@
                             </span>
                             <time class="split-item-date" datetime="@mail.SendDate.ToString("s")" title="@fullDateStr">@FormatShortDate(mail.SendDate)</time>
                         </div>
+
                         <div class="split-item-subject">@displaySubject</div>
                         <div class="split-item-preview">@Preview(mail.MessageDetail)</div>
+
                         @if (mail.Categories.Any())
                         {
                             <div class="split-item-footer">
@@ -174,6 +177,18 @@
                                 {
                                     <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
                                         <span class="split-label-dot"></span>@category.CategoryName
+                                    </span>
+                                }
+                            </div>
+                        }
+
+                        @if (mail.Tags != null && mail.Tags.Any())
+                        {
+                            <div class="split-item-tag-row">
+                                @foreach (var tag in mail.Tags)
+                                {
+                                    <span class="split-item-tag" style="--tag-color:@(tag.ColorHex ?? "#64748B")">
+                                        <span class="split-item-tag-hash">#</span>@tag.TagName
                                     </span>
                                 }
                             </div>
@@ -212,6 +227,31 @@
                     <span id="detailStarText">@(initialMail?.IsStarred == true ? "Yıldızı kaldır" : "Yıldızla")</span>
                 </button>
                 <button type="button" class="split-pill-btn" id="detailForwardTopBtn"><i class="bi bi-forward"></i><span>İlet</span></button>
+
+                <div class="dropdown detail-tag-dropdown">
+                    <button type="button" class="split-pill-btn" id="addTagToMessageBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-tag"></i><span>Etiketle</span>
+                    </button>
+                    <ul class="dropdown-menu tag-picker-menu" id="tagPickerMenu" data-bs-auto-close="outside">
+                        @foreach (var tag in (ViewBag.UserTags as List<Tag> ?? new()))
+                        {
+                            <li>
+                                <label class="dropdown-item tag-picker-item">
+                                    <input type="checkbox" class="tag-picker-checkbox" data-tag-id="@tag.TagId" />
+                                    <span class="category-dot" style="--chip-color:@(tag.ColorHex ?? "#64748B")"></span>
+                                    @tag.TagName
+                                </label>
+                            </li>
+                        }
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#addTagModal">
+                                <i class="bi bi-plus-lg"></i> Yeni etiket
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
                 <button type="button" class="split-pill-btn is-danger" id="detailDeleteBtn"><i class="bi bi-trash3"></i><span>Sil</span></button>
                 <button type="button" class="icon-btn split-close-btn" id="detailCloseBtn" title="Kapat" aria-label="Kapat"><i class="bi bi-x-lg"></i></button>
             </div>
@@ -236,6 +276,8 @@
                             }
                         }
                     </div>
+
+                    <div class="split-detail-labels" id="detailTagsRow"></div>
 
                     <div class="split-detail-meta">
                         <span class="split-detail-avatar @(initialMail != null ? AvatarClass(initialMail.ReceiverEmail) : "avatar-sage")" id="detailAvatar">
@@ -304,7 +346,6 @@
         </div>
     </section>
 </main>
-
 <form asp-action="DeleteSentMessages" method="post" id="bulkDeleteForm" style="display:none;">
     <div id="bulkDeleteInputs"></div>
 </form>
@@ -328,6 +369,7 @@
         const detailSubject = document.getElementById('detailSubject');
         const detailStarredBadge = document.getElementById('detailStarredBadge');
         const detailLabelsRow = document.getElementById('detailLabelsRow');
+        const detailTagsRow = document.getElementById('detailTagsRow');
         const detailAvatar = document.getElementById('detailAvatar');
         const detailReceiverName = document.getElementById('detailReceiverName');
         const detailReceiverEmail = document.getElementById('detailReceiverEmail');
@@ -447,6 +489,20 @@
                 detailLabelsRow.hidden = true;
                 detailLabelsRow.innerHTML = "";
             }
+
+            let tags = [];
+            try { tags = JSON.parse(item.dataset.tags || "[]"); } catch { tags = []; }
+
+            detailTagsRow.innerHTML = tags.map(t =>
+                `<span class="split-label-pill" style="--chip-color:${t.color || "#64748B"}">
+           <span class="split-label-dot"></span>${t.name}
+         </span>`
+            ).join("");
+
+            document.querySelectorAll('.tag-picker-checkbox').forEach(cb => {
+                cb.checked = tags.some(t => String(t.id) === cb.dataset.tagId);
+            });
+
             syncStarUi(isStarred);
 
             const tpl = document.getElementById(`mail-body-tpl-${id}`);
@@ -550,6 +606,44 @@
 
         bulkDeleteBtn?.addEventListener('click', function () {
             submitDelete(getSelectedIds());
+        });
+
+        document.querySelectorAll('.tag-picker-checkbox').forEach(cb => {
+            cb.addEventListener('change', function () {
+                if (!activeItem) return;
+                const id = activeItem.dataset.id;
+                const tagId = this.dataset.tagId;
+                const fd = new FormData();
+                fd.append('messageId', id);
+                fd.append('tagId', tagId);
+                const tokenVal = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                if (tokenVal) fd.append('__RequestVerificationToken', tokenVal);
+
+                fetch('/Tag/ToggleTag', { method: 'POST', body: fd })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (!res.success) { this.checked = !this.checked; return; }
+                        let currentTags = [];
+                        try { currentTags = JSON.parse(activeItem.dataset.tags || "[]"); } catch { currentTags = []; }
+
+                        if (res.tagged) {
+                            const label = this.closest('.tag-picker-item').textContent.trim();
+                            const colorEl = this.nextElementSibling;
+                            const color = colorEl?.style.getPropertyValue('--chip-color') || '#64748B';
+                            currentTags.push({ id: Number(tagId), name: label, color });
+                        } else {
+                            currentTags = currentTags.filter(t => String(t.id) !== tagId);
+                        }
+
+                        activeItem.dataset.tags = JSON.stringify(currentTags);
+                        detailTagsRow.innerHTML = currentTags.map(t =>
+                            `<span class="split-label-pill" style="--chip-color:${t.color || "#64748B"}">
+                           <span class="split-label-dot"></span>${t.name}
+                         </span>`
+                        ).join("");
+                    })
+                    .catch(() => { this.checked = !this.checked; });
+            });
         });
 
         console.log('[sendbox] script kurulumu tamamlandı');

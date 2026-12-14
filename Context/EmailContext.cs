@@ -52,10 +52,38 @@ public class EmailContext : IdentityDbContext<AppUser>
             .HasForeignKey(mc => mc.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<Tag>(b =>
+        {
+            b.HasKey(t => t.TagId);
+            b.HasIndex(t => new { t.AppUserId, t.TagName }).IsUnique();
+
+            b.HasOne(t => t.AppUser)
+            .WithMany()
+            .HasForeignKey(t => t.AppUserId)
+            .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MessageTag>(b =>
+        {
+            b.HasKey(mt => new { mt.MessageId, mt.TagId });
+
+            b.HasOne(mt => mt.Message)
+                .WithMany(m => m.MessageTags)
+                .HasForeignKey(mt => mt.MessageId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne(mt => mt.Tag)
+                .WithMany(t => t.MessageTags)
+                .HasForeignKey(mt => mt.TagId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     public DbSet<Category> Categories { get; set; }
     public DbSet<Message> Messages { get; set; }
+    public DbSet<Tag> Tags { get; set; }
     public DbSet<MessageUserState> MessageUserStates { get; set; }
     public DbSet<MessageCategory> MessageCategories { get; set; }
+    public DbSet<MessageTag> MessageTags { get; set; }
 }

@@ -10,10 +10,12 @@ public class InboxController : BaseMessageController
 {
     private readonly IInboxService _inboxService;
     private readonly ICategoryService _categoryService;
-    public InboxController(UserManager<AppUser> userManager, IInboxService inboxService, ICategoryService categoryService) : base(userManager)
+    private readonly ITagService _tagService;
+    public InboxController(UserManager<AppUser> userManager, IInboxService inboxService, ICategoryService categoryService, ITagService tagService) : base(userManager)
     {
         _inboxService = inboxService;
         _categoryService = categoryService;
+        _tagService = tagService;
     }
 
     [HttpGet]
@@ -29,6 +31,7 @@ public class InboxController : BaseMessageController
         ViewBag.CurrentCategoryId = categoryId;
         ViewBag.SelectedId = selectedId;
         ViewBag.AvailableCategories = await _categoryService.GetAllCategoriesAsync();
+        ViewBag.UserTags = await _tagService.GetTagsForUserAsync(currentUser.Id);
         return View(messages);
     }
 

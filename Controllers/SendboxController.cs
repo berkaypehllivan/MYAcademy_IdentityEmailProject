@@ -10,10 +10,12 @@ public class SendboxController : BaseMessageController
 {
     private readonly ISendboxService _sendboxService;
     private readonly ICategoryService _categoryService;
-    public SendboxController(UserManager<AppUser> userManager, ISendboxService sendboxService, ICategoryService categoryService) : base(userManager)
+    private readonly ITagService _tagService;
+    public SendboxController(UserManager<AppUser> userManager, ISendboxService sendboxService, ICategoryService categoryService, ITagService tagService) : base(userManager)
     {
         _sendboxService = sendboxService;
         _categoryService = categoryService;
+        _tagService = tagService;
     }
 
     [HttpGet]
@@ -29,6 +31,7 @@ public class SendboxController : BaseMessageController
         ViewBag.CurrentCategoryId = categoryId;
         ViewBag.SelectedId = selectedId;
         ViewBag.AvailableCategories = await _categoryService.GetAllCategoriesAsync();
+        ViewBag.UserTags = await _tagService.GetTagsForUserAsync(currentUser.Id);
         return View(messages);
     }
 

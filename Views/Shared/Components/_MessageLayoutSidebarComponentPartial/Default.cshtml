@@ -7,16 +7,6 @@
 
     string ActiveIf(string controller, string action) =>
         currentController == controller && currentAction == action && string.IsNullOrEmpty(currentCategory) ? "active" : "";
-
-    string TagColorClass(string? name) => name?.Trim().ToLower() switch
-    {
-        "iş" => "tag-work",
-        "kişisel" => "tag-personal",
-        "önemli" => "tag-important",
-        "fatura" => "tag-invoice",
-        "destek" => "tag-support",
-        _ => "tag-work"
-    };
 }
 
 <aside class="app-sidebar" id="appSidebar">
@@ -139,7 +129,58 @@
                 </li>
             }
            </ul>
+
+        <div class="sidebar-heading sidebar-heading-labels d-flex align-items-center justify-content-between pe-2">
+            <span class="sidebar-text">Etiketler</span>
+            <button type="button" class="btn btn-sm p-0 border-0 sidebar-add-label-btn"
+                    data-bs-toggle="modal" data-bs-target="#addTagModal"
+                    data-sidebar-tooltip="Yeni Etiket Ekle" aria-label="Yeni Etiket Ekle">
+                <i class="bi bi-plus-lg"></i>
+            </button>
+        </div>
+        <ul class="sidebar-menu">
+            @foreach (var tag in Model.Tags)
+            {
+                var isTagActive = currentController == "Tag" && currentAction == "Tagged"
+                    && Context.Request.Query["tagId"].ToString() == tag.TagId.ToString();
+                <li>
+                    <a asp-controller="Tag" asp-action="Tagged" asp-route-tagId="@tag.TagId"
+                       class="sidebar-link @(isTagActive ? "active" : "")"
+                       data-sidebar-tooltip="@tag.TagName">
+                        <i class="bi bi-tag-fill" style="color:@(tag.ColorHex ?? "#64748B")"></i>
+                        <span class="sidebar-text">@tag.TagName</span>
+                        @if (tag.MessageCount > 0)
+                        {
+                            <span class="sidebar-count">@tag.MessageCount</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
     </nav>
 </aside>
 
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<div class="modal fade" id="addTagModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <form asp-controller="Tag" asp-action="CreateTag" method="post">
+                <div class="modal-header">
+                    <h6 class="modal-title">Yeni Etiket Oluştur</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small text-muted">Etiket Adı</label>
+                    <input type="text" name="tagName" class="form-control form-control-sm" placeholder="Örn: Takip Et, Önemli Proje" required maxlength="30" />
+                    <label class="form-label small text-muted mt-2">Renk</label>
+                    <input type="color" name="colorHex" class="form-control form-control-color" value="#64748B" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-app btn-app-light" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn-app btn-app-primary">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -10,4 +10,5 @@ public class SentMessageViewModel
     public DateTime SendDate { get; set; }
     public bool IsStarred { get; set; }
     public List<MessageCategoryViewModel> Categories { get; set; } = new();
+    public List<MessageTagViewModel> Tags { get; set; } = new();
 }

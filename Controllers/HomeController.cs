@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using MYAcademy_IdentityEmailProject.Models;
+using MYAcademy_IdentityEmailProject.ViewModels;
 using System.Diagnostics;
 
 namespace MYAcademy_IdentityEmailProject.Controllers;

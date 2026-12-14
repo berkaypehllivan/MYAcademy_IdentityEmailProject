@@ -57,6 +57,19 @@ public class _MessageLayoutSidebarComponentPartial : ViewComponent
                         s.AppUserId == userId && !s.IsDeleted &&
                         s.Message.ReceiverEmail == userEmail)
                 })
+                .ToListAsync(),
+
+            Tags = await _context.Tags
+                .Where(t => t.AppUserId == userId)
+                .Select(t => new TagItemViewModel
+                {
+                    TagId = t.TagId,
+                    TagName = t.TagName,
+                    ColorHex = t.ColorHex,
+                    MessageCount = _context.MessageTags.Count(mt =>
+                    mt.TagId == t.TagId &&
+                    _context.MessageUserStates.Any(s => s.MessageId == mt.MessageId && s.AppUserId == userId && !s.IsDeleted))
+                })
                 .ToListAsync()
         };
 

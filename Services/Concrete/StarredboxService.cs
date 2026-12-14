@@ -40,6 +40,9 @@ public class StarredboxService : IStarredboxService
             .Include(s => s.Message)
                 .ThenInclude(m => m.MessageCategories)
                     .ThenInclude(mc => mc.Category)
+            .Include(s => s.Message)
+                .ThenInclude(m => m.MessageTags)
+                    .ThenInclude(mt => mt.Tag)
             .OrderByDescending(s => s.Message.SendDate)
             .ToListAsync();
 
@@ -65,8 +68,16 @@ public class StarredboxService : IStarredboxService
                 CategoryName = mc.Category.CategoryName,
                 ColorHex = mc.Category.ColorHex
             })
+            .ToList(),
+                Tags = s.Message.MessageTags
+                    .Where(mt => mt.Tag.AppUserId == user.Id)
+                    .Select(mt => new MessageTagViewModel
+                    {
+                        TagId = mt.TagId,
+                        TagName = mt.Tag.TagName,
+                        ColorHex = mt.Tag.ColorHex
+                    })
             .ToList()
-
             };
         }).ToList();
     }
