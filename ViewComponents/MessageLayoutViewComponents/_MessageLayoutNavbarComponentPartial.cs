@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MYAcademy_IdentityEmailProject.Entities;
-using MYAcademy_IdentityEmailProject.Models;
+using MYAcademy_IdentityEmailProject.ViewModels;
 
 namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewComponents;
 

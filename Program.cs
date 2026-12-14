@@ -53,6 +53,7 @@ builder.Services.AddScoped<IDraftboxService, DraftboxService>();
 builder.Services.AddScoped<IMessageActionsService, MessageActionsService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ITagService, TagService>();
 
 
 var app = builder.Build();

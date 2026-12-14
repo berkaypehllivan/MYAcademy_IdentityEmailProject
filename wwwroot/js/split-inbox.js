@@ -92,6 +92,21 @@
           el("detailLabelsRow").hidden = true;
       }
 
+      let tags = [];
+      try { tags = JSON.parse(d.tags || "[]"); } catch { tags = []; }
+
+      el("detailTagsRow").innerHTML = tags.map(t =>
+          `<span class="split-label-pill" style="--chip-color:${t.color || "#64748B"}">
+       <span class="split-label-dot"></span>${t.name}
+     </span>`
+      ).join("");
+
+      document.querySelectorAll('.tag-picker-checkbox').forEach(cb => {
+          cb.checked = tags.some(t => String(t.id) === cb.dataset.tagId);
+      });
+
+
+
     const tpl = el(`mail-body-tpl-${d.id}`);
     el("detailBody").innerHTML = tpl ? tpl.innerHTML : "";
 
@@ -140,6 +155,45 @@
         .then((res) => syncStar(btn.dataset.id, !!res.isStarred));
     });
   });
+    document.querySelectorAll('.tag-picker-checkbox').forEach(cb => {
+        cb.addEventListener('change', function () {
+            if (!activeId) return;
+            const tagId = this.dataset.tagId;
+            const fd = new FormData();
+            fd.append('messageId', activeId);
+            fd.append('tagId', tagId);
+            if (token()) fd.append('__RequestVerificationToken', token());
+
+            fetch('/Tag/ToggleTag', { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.success) {
+                        this.checked = !this.checked;
+                        return;
+                    }
+                    const item = getItem(activeId);
+                    let currentTags = [];
+                    try { currentTags = JSON.parse(item.dataset.tags || "[]"); } catch { currentTags = []; }
+
+                    if (res.tagged) {
+                        const label = this.closest('.tag-picker-item').textContent.trim();
+                        const colorEl = this.nextElementSibling;
+                        const color = colorEl?.style.getPropertyValue('--chip-color') || '#64748B';
+                        currentTags.push({ id: Number(tagId), name: label, color });
+                    } else {
+                        currentTags = currentTags.filter(t => String(t.id) !== tagId);
+                    }
+
+                    item.dataset.tags = JSON.stringify(currentTags);
+                    el("detailTagsRow").innerHTML = currentTags.map(t =>
+                        `<span class="split-label-pill" style="--chip-color:${t.color || "#64748B"}">
+                       <span class="split-label-dot"></span>${t.name}
+                     </span>`
+                    ).join("");
+                })
+                .catch(() => { this.checked = !this.checked; });
+        });
+    });
 
   el("detailToggleStarBtn")?.addEventListener("click", () => {
     if (!activeId) return;
@@ -181,11 +235,12 @@
       text: ids.length === 1 ? "Bu mesaj çöp kutusuna taşınacak." : `Seçili ${ids.length} mesaj çöp kutusuna taşınacak.`,
       confirmLabel: "Çöp Kutusuna Taşı",
     });
-  }
+    }
+
+
 
   el("detailDeleteBtn")?.addEventListener("click", () => activeId && submitDelete([activeId]));
 
-  // --- Ortak seçim mantığı ---
   const {getSelectedIds} = initMailSelection();
 
   el("bulkDeleteBtn")?.addEventListener("click", () => submitDelete(getSelectedIds()));

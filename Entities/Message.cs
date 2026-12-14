@@ -13,6 +13,7 @@ public class Message
     public MessageStatus Status { get; set; } = MessageStatus.Draft;
 
     public List<MessageCategory> MessageCategories { get; set; }
+    public List<MessageTag> MessageTags { get; set; }
 
     public List<MessageUserState> UserStates { get; set; } = new();
 }

@@ -66,7 +66,16 @@ public class SendboxService : ISendboxService
                 CategoryName = mc.Category.CategoryName,
                 ColorHex = mc.Category.ColorHex
             })
-            .ToList()
+            .ToList(),
+                Tags = x.Message.MessageTags
+    .Where(mt => mt.Tag.AppUserId == currentUser.Id)
+    .Select(mt => new MessageTagViewModel
+    {
+        TagId = mt.TagId,
+        TagName = mt.Tag.TagName,
+        ColorHex = mt.Tag.ColorHex
+    })
+    .ToList()
 
             })
             .ToListAsync();

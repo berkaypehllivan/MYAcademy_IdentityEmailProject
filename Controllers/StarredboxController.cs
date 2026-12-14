@@ -10,11 +10,13 @@ public class StarredboxController : BaseMessageController
 {
     private readonly IStarredboxService _starredboxService;
     private readonly ICategoryService _categoryService;
+    private readonly ITagService _tagService;
 
-    public StarredboxController(UserManager<AppUser> userManager, IStarredboxService starredboxService, ICategoryService categoryService) : base(userManager)
+    public StarredboxController(UserManager<AppUser> userManager, IStarredboxService starredboxService, ICategoryService categoryService, ITagService tagService) : base(userManager)
     {
         _starredboxService = starredboxService;
         _categoryService = categoryService;
+        _tagService = tagService;
     }
 
     [HttpGet]
@@ -30,6 +32,7 @@ public class StarredboxController : BaseMessageController
         ViewBag.CurrentCategoryId = categoryId;
         ViewBag.SelectedId = selectedId;
         ViewBag.AvailableCategories = await _categoryService.GetAllCategoriesAsync();
+        ViewBag.UserTags = await _tagService.GetTagsForUserAsync(currentUser.Id);
         return View(starredMessages);
     }
 

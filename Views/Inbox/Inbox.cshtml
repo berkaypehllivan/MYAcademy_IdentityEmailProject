@@ -26,7 +26,7 @@
         ? filteredMessages.FirstOrDefault(x => x.MessageId == selectedId.Value)
         : null)
     ?? filteredMessages.FirstOrDefault();
-}
+    }
 
 @functions {
     private static readonly System.Globalization.CultureInfo Tr = new System.Globalization.CultureInfo("tr-TR");
@@ -143,6 +143,7 @@
                     data-subject="@mail.Subject"
                     data-date="@fullDateStr"
                     data-categories='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mail.Categories.Select(c => new { id = c.CategoryId, name = c.CategoryName, color = c.ColorHex })))'
+                    data-tags='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mail.Tags.Select(t => new { id = t.TagId, name = t.TagName, color = t.ColorHex })))'
                     data-avatar-class="@avatarCls"
                     data-initials="@initials">
 
@@ -156,17 +157,34 @@
                             <span class="split-item-sender" title="@mail.SenderEmail">@mail.SenderFullName</span>
                             <time class="split-item-date" datetime="@mail.SendDate.ToString("s")" title="@fullDateStr">@FormatShortDate(mail.SendDate)</time>
                         </div>
+
                         <div class="split-item-subject">@(string.IsNullOrWhiteSpace(mail.Subject) ? "(Konu yok)" : mail.Subject)</div>
                         <div class="split-item-preview">@Preview(mail.MessageDetail)</div>
-                        <div class="split-item-footer">
-                            @foreach (var category in mail.Categories)
-                            {
-                                <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
-                                    <span class="split-label-dot"></span>@category.CategoryName
-                                </span>
-                            }
-                            <span class="split-unread-dot" @(mail.IsRead ? "hidden" : "")></span>
-                        </div>
+
+                        @if (mail.Categories.Any() || !mail.IsRead)
+                        {
+                            <div class="split-item-footer">
+                                @foreach (var category in mail.Categories)
+                                {
+                                    <span class="split-label-pill" style="--chip-color:@(category.ColorHex ?? "#64748B")">
+                                        <span class="split-label-dot"></span>@category.CategoryName
+                                    </span>
+                                }
+                                <span class="split-unread-dot" @(mail.IsRead ? "hidden" : "")></span>
+                            </div>
+                        }
+
+                        @if (mail.Tags != null && mail.Tags.Any())
+                        {
+                            <div class="split-item-tag-row">
+                                @foreach (var tag in mail.Tags)
+                                {
+                                    <span class="split-item-tag" style="--tag-color:@(tag.ColorHex ?? "#64748B")">
+                                        <span class="split-item-tag-hash">#</span>@tag.TagName
+                                    </span>
+                                }
+                            </div>
+                        }
                     </div>
 
                     <button type="button" class="split-item-star" data-id="@mail.MessageId" aria-label="Yıldızla">
@@ -205,6 +223,31 @@
                 </button>
                 <button type="button" class="split-pill-btn" id="detailReplyTopBtn"><i class="bi bi-reply"></i><span>Yanıtla</span></button>
                 <button type="button" class="split-pill-btn" id="detailForwardTopBtn"><i class="bi bi-forward"></i><span>İlet</span></button>
+
+                <div class="dropdown detail-tag-dropdown">
+                    <button type="button" class="split-pill-btn" id="addTagToMessageBtn" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-tag"></i><span>Etiketle</span>
+                    </button>
+                    <ul class="dropdown-menu tag-picker-menu" id="tagPickerMenu" data-bs-auto-close="outside">
+                        @foreach (var tag in (ViewBag.UserTags as List<Tag> ?? new()))
+                        {
+                            <li>
+                                <label class="dropdown-item tag-picker-item">
+                                    <input type="checkbox" class="tag-picker-checkbox" data-tag-id="@tag.TagId" />
+                                    <span class="category-dot" style="--chip-color:@(tag.ColorHex ?? "#64748B")"></span>
+                                    @tag.TagName
+                                </label>
+                            </li>
+                        }
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#addTagModal">
+                                <i class="bi bi-plus-lg"></i> Yeni etiket
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+
                 <button type="button" class="split-pill-btn is-danger" id="detailDeleteBtn"><i class="bi bi-trash3"></i><span>Sil</span></button>
                 <button type="button" class="icon-btn split-close-btn" id="detailCloseBtn" title="Kapat" aria-label="Kapat"><i class="bi bi-x-lg"></i></button>
             </div>
@@ -230,6 +273,7 @@
                         }
                     </div>
 
+                    <div class="split-detail-labels" id="detailTagsRow"></div>
                     <div class="split-detail-meta">
                         <span class="split-detail-avatar @(initialMail != null ? AvatarClass(initialMail.SenderEmail) : "avatar-sage")" id="detailAvatar">
                             @(initialMail != null ? Initials(initialMail.SenderFullName) : "")

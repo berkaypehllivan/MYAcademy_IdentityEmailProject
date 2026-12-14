@@ -221,6 +221,14 @@ html.no-transitions *::after {
   transition: none;
 }
 
+.sidebar-add-label-btn {
+  color: var(--on-sidebar-muted);
+}
+
+.sidebar-add-label-btn:hover {
+  color: #ffffff;
+}
+
 /* =========================================================
    2. ANA ALAN VE MASAÜSTÜ MİNİ-RAIL SİDEBAR
    ========================================================= */
