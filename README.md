@@ -1,4 +1,3 @@
-<img width="2560" height="1370" alt="Ekran görüntüsü 2026-12-15 212718" src="https://github.com/user-attachments/assets/5e1ddf7c-80ce-402e-a808-de45c35fcdc7" /><img width="2560" height="1370" alt="Ekran görüntüsü 2026-12-15 212718" src="https://github.com/user-attachments/assets/6fdb1e63-f002-4fbf-b9fd-aa50b3d53f64" /># VeloMail
 
 ASP.NET Core MVC ve ASP.NET Core Identity ile geliştirilmiş, veritabanı destekli kurumsal e-posta yönetim paneli. Doğrulama kodlu kayıt ve şifre sıfırlama süreçlerinden çoklu posta kutusu yönetimine, satır içi yanıt/iletme formlarından kişisel etiketlemeye kadar tüm süreçler tek bir split-view arayüz üzerinden yönetilir.
 
@@ -22,13 +21,15 @@ Kullanıcı kayıt, doğrulama ve erişim kurtarma adımlarını kapsayan özel 
 - **Şifre Sıfırlama Akışı:** E-posta adresine gönderilen tek kullanımlık şifreli sıfırlama bağlantısı üzerinden yeni şifre belirleme
 
 **Giriş Ekranı**
-<img width="2560" height="1370" alt="auth-1" src="" />
+<img width="2560" height="1370" alt="Ekran görüntüsü 2026-12-15 213210" src="https://github.com/user-attachments/assets/d32408e5-02a8-40d1-9579-39f2d49eb3cc" />
+
 
 **Kayıt & Doğrulama Kodu**
-<img width="2560" height="1370" alt="auth-2" src="" />
+<img width="2560" height="1370" alt="Ekran görüntüsü 2026-12-15 213214" src="https://github.com/user-attachments/assets/04657cb0-b434-4166-aa3c-866ba0457b1f" />
+
 
 **Şifremi Unuttum & Şifre Sıfırlama**
-<img width="2560" height="1370" alt="auth-3" src="" />
+<img width="2560" height="1370" alt="Ekran görüntüsü 2026-12-15 213221" src="https://github.com/user-attachments/assets/97dfec2c-aa6a-4d6f-9b6b-4fd300de4f8c" />
 
 ---
 
