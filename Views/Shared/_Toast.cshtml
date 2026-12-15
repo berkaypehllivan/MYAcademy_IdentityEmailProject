@@ -38,7 +38,6 @@
         document.getElementById('appToastText').textContent = message;
         document.getElementById('appToastIcon').innerHTML = `<i class="bi ${current.icon}"></i>`;
 
-        // Animasyonu her tetiklemede sıfırla
         const progressBar = document.getElementById('appToastProgressBar');
         progressBar.style.animation = 'none';
         progressBar.offsetHeight;

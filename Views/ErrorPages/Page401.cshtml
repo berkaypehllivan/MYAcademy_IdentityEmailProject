@@ -37,17 +37,6 @@
                 <span class="error-meta-val">Kurumsal e-posta bilgilerinizle yeniden giriş yapın</span>
             </div>
         </div>
-
-        <div class="error-actions">
-            <a asp-controller="Login" asp-action="SignIn" asp-route-returnUrl="@ViewData["ReturnUrl"]" class="btn-primary-app">
-                <i class="bi bi-box-arrow-in-right"></i>
-                Giriş Yap
-            </a>
-            <a href="#" class="btn-outline-app">
-                <i class="bi bi-question-circle"></i>
-                Yardım Al
-            </a>
-        </div>
     </div>
 
     <nav class="helpful-links" aria-labelledby="helpfulTitle">
@@ -63,18 +52,6 @@
                 <a asp-controller="Register" asp-action="SignUp">
                     <i class="bi bi-person-plus"></i>
                     <span>Kayıt Ol</span>
-                </a>
-            </li>
-            <li>
-                <a asp-controller="Login" asp-action="ForgotPassword">
-                    <i class="bi bi-key"></i>
-                    <span>Şifremi Unuttum</span>
-                </a>
-            </li>
-            <li>
-                <a href="#">
-                    <i class="bi bi-question-circle"></i>
-                    <span>Yardım</span>
                 </a>
             </li>
         </ul>
