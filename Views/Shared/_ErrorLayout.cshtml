@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@ViewData["Title"] — Postane</title>
+    <title>@ViewData["Title"] — VeloMail</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,17 +18,14 @@
 
 <body>
     <div class="error-page">
-        <a asp-controller="Inbox" asp-action="Inbox" class="brand" aria-label="Postane ana sayfa">
-            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-                <rect width="32" height="32" rx="8" style="fill: var(--primary);" />
-                <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
-                <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"
-                      stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="24.5" cy="9.5" r="3.5" style="fill: var(--primary-soft); stroke: var(--primary-strong);"
-                        stroke-width="1.5" />
-            </svg>
+        <a asp-controller="Inbox" asp-action="Inbox" class="brand" aria-label="VeloMail ana sayfa">
+                <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" style="fill: var(--primary);" />
+                    <path d="M8.5 10.5 L13.2 10.5 L16 17.8 L18.8 10.5 L23.5 10.5 L17.8 22.5 L14.2 22.5 Z" fill="#FFFFFF" />
+                    <path d="M18.8 10.5 L23.5 10.5 L21.15 15.4 Z" style="fill: var(--primary-soft);" />
+                </svg>
             <span class="brand-name">
-                Postane
+                VeloMail
                 <span class="brand-tagline">Kurumsal E-posta</span>
             </span>
         </a>
@@ -37,7 +34,7 @@
             @RenderBody()
         </main>
 
-        <p class="error-footer mb-0">© 2026 Postane · Kurumsal E-posta Yönetim Sistemi</p>
+        <p class="error-footer mb-0">© 2026 VeloMail · Kurumsal E-posta Yönetim Sistemi</p>
     </div>
 
     <script>

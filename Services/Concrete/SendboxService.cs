@@ -22,14 +22,16 @@ public class SendboxService : ISendboxService
         _stateHelper = stateHelper;
     }
 
-    public async Task<List<SentMessageViewModel>> GetSentMessagesAsync(string senderEmail, string? searchTerm = null)
+    public async Task<List<SentMessageViewModel>> GetSentMessagesAsync(string senderEmail, string? searchTerm = null, int? categoryId = null)
     {
         var currentUser = await _userManager.FindByEmailAsync(senderEmail);
         if (currentUser == null) return new List<SentMessageViewModel>();
 
+        var messagesQuery = _context.Messages.FilterByCategory(categoryId);
+
         var query =
            from s in _context.MessageUserStates
-           join m in _context.Messages on s.MessageId equals m.Id
+           join m in messagesQuery on s.MessageId equals m.Id
            join u in _context.Users on m.ReceiverEmail equals u.Email into receiverJoin
            from receiver in receiverJoin.DefaultIfEmpty()
            where s.AppUserId == currentUser.Id && !s.IsDeleted
@@ -42,7 +44,7 @@ public class SendboxService : ISendboxService
             query = query.Where(x =>
                 x.Message.Subject.Contains(term) ||
                 x.Message.MessageDetail.Contains(term) ||
-                x.Message.ReceiverEmail.Contains(term) ||
+                x.Message.ReceiverEmail!.Contains(term) ||
                 (x.Receiver != null && (x.Receiver.Name.Contains(term) || x.Receiver.Surname.Contains(term))));
         }
 
@@ -51,13 +53,30 @@ public class SendboxService : ISendboxService
             .Select(x => new SentMessageViewModel
             {
                 MessageId = x.Message.Id,
-                ReceiverFullName = x.Receiver != null ? x.Receiver.Name + " " + x.Receiver.Surname : x.Message.ReceiverEmail,
-                ReceiverEmail = x.Message.ReceiverEmail,
+                ReceiverFullName = x.Receiver != null ? x.Receiver.Name + " " + x.Receiver.Surname : x.Message.ReceiverEmail!,
+                ReceiverEmail = x.Message.ReceiverEmail!,
                 Subject = x.Message.Subject,
                 MessageDetail = x.Message.MessageDetail,
                 SendDate = x.Message.SendDate,
                 IsStarred = x.State.IsStarred,
-                CategoryName = x.Message.Category != null ? x.Message.Category.CategoryName : null
+                Categories = x.Message.MessageCategories
+            .Select(mc => new MessageCategoryViewModel
+            {
+                CategoryId = mc.CategoryId,
+                CategoryName = mc.Category.CategoryName,
+                ColorHex = mc.Category.ColorHex
+            })
+            .ToList(),
+                Tags = x.Message.MessageTags
+    .Where(mt => mt.Tag.AppUserId == currentUser.Id)
+    .Select(mt => new MessageTagViewModel
+    {
+        TagId = mt.TagId,
+        TagName = mt.Tag.TagName,
+        ColorHex = mt.Tag.ColorHex
+    })
+    .ToList()
+
             })
             .ToListAsync();
     }
@@ -74,7 +93,6 @@ public class SendboxService : ISendboxService
             return null;
 
         var message = await _context.Messages
-                .Include(m => m.Category)
                 .FirstOrDefaultAsync(m => m.Id == messageId);
 
         if (message is null || message.SenderEmail != currentUserEmail)
@@ -92,7 +110,6 @@ public class SendboxService : ISendboxService
             Subject = message.Subject,
             MessageDetail = message.MessageDetail,
             SendDate = message.SendDate,
-            CategoryName = message.Category?.CategoryName,
             Box = "Sendbox"
         };
     }

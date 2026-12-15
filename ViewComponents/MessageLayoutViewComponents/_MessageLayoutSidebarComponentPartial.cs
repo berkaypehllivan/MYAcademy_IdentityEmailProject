@@ -46,17 +46,38 @@ public class _MessageLayoutSidebarComponentPartial : ViewComponent
             TrashCount = await _context.MessageUserStates
                 .CountAsync(s => s.AppUserId == userId && s.IsDeleted),
 
+            CanManageCategories = string.Equals(user.Email, "berkaypehlivan75@gmail.com", StringComparison.OrdinalIgnoreCase),
+
             Categories = await _context.Categories
-                .Select(c => new CategoryItemViewModel
-                {
-                    CategoryId = c.CategoryId,
-                    CategoryName = c.CategoryName,
-                    MessageCount = _context.MessageUserStates.Count(s =>
-                        s.AppUserId == userId && !s.IsDeleted &&
-                        s.Message.ReceiverEmail == userEmail &&
-                        s.Message.CategoryId == c.CategoryId)
-                })
-                .ToListAsync()
+    .Select(c => new CategoryItemViewModel
+    {
+        CategoryId = c.CategoryId,
+        CategoryName = c.CategoryName,
+        MessageCount = _context.MessageCategories.Count(mc =>
+            mc.CategoryId == c.CategoryId &&
+            _context.MessageUserStates.Any(s =>
+                s.MessageId == mc.MessageId &&
+                s.AppUserId == userId &&
+                !s.IsDeleted))
+    })
+    .ToListAsync(),
+
+            Tags = await _context.Tags
+    .Where(t => t.AppUserId == userId)
+    .OrderBy(t => t.TagName)
+    .Select(t => new TagItemViewModel
+    {
+        TagId = t.TagId,
+        TagName = t.TagName,
+        ColorHex = t.ColorHex,
+        MessageCount = _context.MessageTags.Count(mt =>
+            mt.TagId == t.TagId &&
+            _context.MessageUserStates.Any(s =>
+                s.MessageId == mt.MessageId &&
+                s.AppUserId == userId &&
+                !s.IsDeleted))
+    })
+    .ToListAsync()
         };
 
         return View(model);

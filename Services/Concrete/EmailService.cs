@@ -3,9 +3,10 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using MYAcademy_IdentityEmailProject.Services.Abstract;
 using MYAcademy_IdentityEmailProject.Settings;
 
-namespace MYAcademy_IdentityEmailProject.Services;
+namespace MYAcademy_IdentityEmailProject.Services.Concrete;
 
 public class EmailService : IEmailService
 {
@@ -24,7 +25,10 @@ public class EmailService : IEmailService
         mimeMessage.To.Add(new MailboxAddress(toName, toEmail));
         mimeMessage.Subject = subject;
 
-        var bodyBuilder = new BodyBuilder { TextBody = body };
+        var bodyBuilder = new BodyBuilder
+        {
+            HtmlBody = body
+        };
         mimeMessage.Body = bodyBuilder.ToMessageBody();
 
         using var smtpClient = new SmtpClient();

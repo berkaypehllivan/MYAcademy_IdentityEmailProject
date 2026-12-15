@@ -16,15 +16,16 @@ public class TrashboxController : BaseMessageController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Trashbox(string? q, string? filter)
+    public async Task<IActionResult> Trashbox(string? q, int? categoryId, string? filter)
     {
         var currentUser = await GetCurrentUserAsync();
         if (currentUser == null)
             return RedirectToAction("SignIn", "Login");
 
-        var trashItems = await _trashboxService.GetTrashAsync(currentUser.Email, q);
+        var trashItems = await _trashboxService.GetTrashAsync(currentUser.Email, q, categoryId);
 
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+        ViewBag.CurrentCategoryId = categoryId;
         return View(trashItems);
     }
 

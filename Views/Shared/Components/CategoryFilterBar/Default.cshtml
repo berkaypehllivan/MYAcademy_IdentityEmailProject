@@ -1,0 +1,27 @@
+﻿@using MYAcademy_IdentityEmailProject.ViewModels
+@model CategoryFilterBarViewModel
+
+@if (Model.Chips.Count > 1)
+{
+    var selected = Model.Chips.FirstOrDefault(c => c.IsActive) ?? Model.Chips[0];
+
+    <div class="dropdown category-filter-dropdown">
+        <button class="category-filter-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="category-dot" style="@(selected.ColorHex != null ? $"--chip-color:{selected.ColorHex};" : "")"></span>
+            @selected.Label
+            <i class="bi bi-chevron-down"></i>
+        </button>
+        <ul class="dropdown-menu category-filter-menu">
+            @foreach (var chip in Model.Chips)
+            {
+                <li>
+                    <a asp-action="@Model.ActionName" asp-all-route-data="chip.RouteValues"
+                       class="dropdown-item category-filter-item @(chip.IsActive ? "active" : "")"
+                       style="@(chip.ColorHex != null ? $"--chip-color:{chip.ColorHex};" : "")">
+                        <span class="category-dot"></span>@chip.Label
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+}

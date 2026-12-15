@@ -13,4 +13,5 @@ public class ForwardMessageViewModel
     public string To { get; set; }
 
     public string? Note { get; set; }
+    public List<int> SelectedCategoryIds { get; set; } = new();
 }

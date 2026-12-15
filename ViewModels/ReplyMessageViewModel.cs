@@ -8,4 +8,5 @@ public class ReplyMessageViewModel
 
     [Required(ErrorMessage = "Yanıt içeriği boş olamaz.")]
     public string Body { get; set; }
+    public List<int> SelectedCategoryIds { get; set; } = new();
 }

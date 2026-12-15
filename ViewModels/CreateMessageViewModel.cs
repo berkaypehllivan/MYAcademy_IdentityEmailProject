@@ -15,4 +15,5 @@ public class CreateMessageViewModel
 
     [Required(ErrorMessage = "Mesaj içeriği boş bırakılamaz.")]
     public string MessageDetail { get; set; }
+    public List<int> SelectedCategoryIds { get; set; } = new();
 }

@@ -1,64 +1,116 @@
 ﻿<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
     (function () {
         /* =========================================================
-           1. ORTAK BİLEŞENLER (Tüm Sayfalar)
-           ========================================================= */
+    1. ORTAK BİLEŞENLER (Tüm Sayfalar)
+    ========================================================= */
 
-        // Bootstrap tooltip'lerini başlat
+        // Standart Bootstrap tooltip'lerini başlat
         document.querySelectorAll('[data-bs-title]').forEach(el => {
-            new bootstrap.Tooltip(el, { trigger: 'hover' });
+            const tip = new bootstrap.Tooltip(el, { trigger: 'hover', container: 'body' });
+            el.addEventListener('click', () => tip.hide());
         });
 
-        // Sidebar aç / kapat ve durumu hafızada tut
+        // Sidebar mini-rail tooltip'lerini başlat
+        const sidebarTooltips = Array.from(document.querySelectorAll('[data-sidebar-tooltip]')).map(el => {
+            const tip = new bootstrap.Tooltip(el, {
+                title: () => el.getAttribute('data-sidebar-tooltip'),
+                placement: 'right',
+                trigger: 'hover',
+                container: 'body'
+            });
+            el.addEventListener('click', () => tip.hide());
+            return tip;
+        });
+
         const sidebarToggleBtn = document.getElementById('sidebarToggle');
         const sidebarBackdrop = document.getElementById('sidebarBackdrop');
         const SIDEBAR_STORAGE_KEY = 'sidebarCollapsed';
+        const rootEl = document.documentElement;
 
         if (localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true') {
-            document.body.classList.add('sidebar-collapsed');
+            rootEl.classList.add('sidebar-collapsed');
+        }
+
+        function syncSidebarTooltips() {
+            const isMiniRail = window.innerWidth >= 992 && rootEl.classList.contains('sidebar-collapsed');
+            sidebarTooltips.forEach(tip => {
+                if (isMiniRail) {
+                    tip.enable();
+                } else {
+                    tip.hide();
+                    tip.disable();
+                }
+            });
+        }
+
+        function closeMobileSidebar() {
+            if (document.body.classList.contains('sidebar-open')) {
+                document.body.classList.remove('sidebar-open');
+                syncSidebarToggleState();
+            }
         }
 
         function syncSidebarToggleState() {
-            if (!sidebarToggleBtn) return;
-
             const isMobile = window.innerWidth < 992;
+
+            // Masaüstü genişliğine geçildiyse mobil çekmece durumunu temizle
+            if (!isMobile && document.body.classList.contains('sidebar-open')) {
+                document.body.classList.remove('sidebar-open');
+            }
+
             const isOpen = isMobile
                 ? document.body.classList.contains('sidebar-open')
-                : !document.body.classList.contains('sidebar-collapsed');
+                : !rootEl.classList.contains('sidebar-collapsed');
 
-            sidebarToggleBtn.classList.toggle('is-active', isOpen);
-            sidebarToggleBtn.setAttribute('aria-pressed', String(isOpen));
+            if (sidebarToggleBtn) {
+                sidebarToggleBtn.classList.toggle('is-active', isOpen);
+                sidebarToggleBtn.setAttribute('aria-pressed', String(isOpen));
 
-            const icon = sidebarToggleBtn.querySelector('i');
-            if (icon) {
-                icon.className = isOpen ? 'bi bi-layout-sidebar' : 'bi bi-layout-sidebar-inset';
+                const icon = sidebarToggleBtn.querySelector('i');
+                if (icon) {
+                    icon.className = isOpen ? 'bi bi-layout-sidebar' : 'bi bi-layout-sidebar-inset';
+                }
             }
+
+            syncSidebarTooltips();
         }
 
         sidebarToggleBtn?.addEventListener('click', function () {
             if (window.innerWidth < 992) {
                 document.body.classList.toggle('sidebar-open');
             } else {
-                document.body.classList.toggle('sidebar-collapsed');
-                localStorage.setItem(SIDEBAR_STORAGE_KEY, document.body.classList.contains('sidebar-collapsed'));
+                const isCollapsed = rootEl.classList.toggle('sidebar-collapsed');
+                localStorage.setItem(SIDEBAR_STORAGE_KEY, String(isCollapsed));
             }
             syncSidebarToggleState();
         });
 
-        sidebarBackdrop?.addEventListener('click', function () {
-            document.body.classList.remove('sidebar-open');
-            syncSidebarToggleState();
+        sidebarBackdrop?.addEventListener('click', closeMobileSidebar);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeMobileSidebar();
+            }
         });
 
+        window.addEventListener('resize', syncSidebarToggleState);
         syncSidebarToggleState();
 
+        // İlk çizim tamamlandıktan sonra animasyonları yeniden etkinleştir
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                rootEl.classList.remove('no-transitions');
+            });
+        });
+const mailList = document.getElementById('mailList');
+if (!mailList) return;
 
-        /* =========================================================
-           2. LİSTE SAYFALARI (Inbox, Sendbox, Draftbox, Starred)
-           ========================================================= */
-        const mailList = document.getElementById('mailList');
-        if (!mailList) return; // Liste olmayan sayfalarda (CreateMessage, MessageDetail) buradan sonrasını çalıştırma
+if (document.getElementById('splitMailWorkspace')) {
+    console.log('[legacy-scripts] split-view sayfası tespit edildi, eski mailList mantığı atlanıyor');
+    return;
+}
 
         const selectAll = document.getElementById('selectAll');
         const inboxSearch = document.getElementById('inboxSearch');
@@ -144,6 +196,7 @@
                 if (activeFilter === 'inbox') matchesFilter = mail.dataset.source === 'inbox';
                 if (activeFilter === 'sendbox') matchesFilter = mail.dataset.source === 'sendbox';
                 if (activeFilter === 'draftbox') matchesFilter = mail.dataset.source === 'draftbox';
+
                 let matchesSearch = true;
                 if (term) {
                     const text = (
@@ -229,8 +282,6 @@
             updateCounts();
             applyFilters();
         }
-
-
 
         document.getElementById('markReadBtn')?.addEventListener('click', () => setReadState(true));
         document.getElementById('markUnreadBtn')?.addEventListener('click', () => setReadState(false));

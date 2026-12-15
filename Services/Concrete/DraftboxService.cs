@@ -76,8 +76,7 @@ public class DraftboxService : IDraftboxService
             {
                 Id = Guid.CreateVersion7(),
                 SenderEmail = senderEmail,
-                Status = MessageStatus.Draft,
-                CategoryId = 1
+                Status = MessageStatus.Draft
             };
             _context.Messages.Add(draft);
         }

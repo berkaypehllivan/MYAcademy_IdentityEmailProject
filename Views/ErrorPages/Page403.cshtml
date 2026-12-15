@@ -2,43 +2,85 @@
     ViewData["Title"] = "Erişim Reddedildi";
 }
 
-<div class="error-code" aria-hidden="true">
-    <span>4</span>
-    <span class="error-code-icon"><i class="bi bi-shield-x"></i></span>
-    <span>3</span>
-</div>
+<section class="error-card error-card--403" aria-labelledby="errorTitle">
+    <header class="error-card-top">
+        <div class="error-status-badge">
+            <span class="error-status-dot" aria-hidden="true"></span>
+            <span>HTTP 403 · ERİŞİM REDDEDİLDİ</span>
+        </div>
+        <span class="error-watermark" aria-hidden="true">403</span>
+    </header>
 
-<span class="error-label">Hata 403</span>
-<h1 class="error-title">Bu bölüme erişim yetkiniz yok</h1>
-<p class="error-text">
-    Bu sayfa veya işlem, hesabınızın yetki seviyesini aşıyor.
-    Erişim talebiniz için sistem yöneticinizle iletişime geçebilirsiniz.
-</p>
+    <div class="error-card-body">
+        <div class="error-heading-row">
+            <div class="error-icon-box" aria-hidden="true">
+                <i class="bi bi-shield-x"></i>
+            </div>
+            <div>
+                <h1 class="error-title" id="errorTitle">Bu bölüme erişim yetkiniz yok</h1>
+                <p class="error-subtitle">Hesap rolünüz bu işlem için yetkilendirilmemiş.</p>
+            </div>
+        </div>
 
-<div class="error-actions">
-    <a asp-controller="Inbox" asp-action="Inbox" class="btn-primary-app">
-        <i class="bi bi-inbox"></i>
-        Gelen Kutusuna Dön
-    </a>
-    <a asp-controller="Dashboard" asp-action="Index" class="btn-outline-app">
-        <i class="bi bi-grid"></i>
-        Dashboard'a Git
-    </a>
-</div>
+        <p class="error-text">
+            Görüntülemek istediğiniz sayfa veya gerçekleştirmek istediğiniz işlem mevcut yetki seviyenizi aşıyor.
+            Erişim izni tanımlanması için sistem yöneticinizle iletişime geçebilirsiniz.
+        </p>
 
-<button type="button" class="back-link" id="backButton">
-    <i class="bi bi-arrow-left"></i>
-    Önceki sayfaya dön
-</button>
+        <div class="error-meta">
+            <div class="error-meta-row">
+                <span class="error-meta-key">Durum</span>
+                <span class="error-meta-val">Yetersiz rol veya klasör izni</span>
+            </div>
+            <div class="error-meta-row">
+                <span class="error-meta-key">Önerilen İşlem</span>
+                <span class="error-meta-val">Yetkili alana dönün veya yöneticiden izin talep edin</span>
+            </div>
+        </div>
 
-<nav class="helpful-links" aria-labelledby="helpfulTitle">
-    <h2 class="helpful-title" id="helpfulTitle">Şunlar işinize yarayabilir</h2>
-    <ul class="helpful-list">
-        <li><a asp-controller="Draftbox" asp-action="CreateMessage"><i class="bi bi-pencil-square"></i>Yeni
-            Mesaj</a>
-        </li>
-        <li><a asp-controller="Sendbox" asp-action="Sendbox"><i class="bi bi-send"></i>Gönderilenler</a></li>
-        <li><a href="#"><i class="bi bi-person"></i>Profilim</a></li>
-        <li><a href="#"><i class="bi bi-question-circle"></i>Yardım</a></li>
-    </ul>
-</nav>
+        <div class="error-actions">
+            <button type="button" class="btn-primary-app" id="reloadButton">
+                <i class="bi bi-arrow-clockwise"></i>
+                Sayfayı Yenile
+            </button>
+            <a asp-controller="Inbox" asp-action="Inbox" class="btn-primary-app">
+                <i class="bi bi-inbox"></i>
+                Gelen Kutusuna Dön
+            </a>
+            <button type="button" class="back-link" id="backButton">
+                <i class="bi bi-arrow-left"></i>
+                Geri Dön
+            </button>
+        </div>
+    </div>
+
+    <nav class="helpful-links" aria-labelledby="helpfulTitle">
+        <h2 class="helpful-title" id="helpfulTitle">Hızlı Geçiş</h2>
+        <ul class="helpful-list">
+            <li>
+                <a asp-controller="Draftbox" asp-action="CreateMessage">
+                    <i class="bi bi-pencil-square"></i>
+                    <span>Yeni Mesaj</span>
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Sendbox" asp-action="Sendbox">
+                    <i class="bi bi-send"></i>
+                    <span>Gönderilenler</span>
+                </a>
+            </li>
+            <li>
+                <a href="#">
+                    <i class="bi bi-person"></i>
+                    <span>Profilim</span>
+                </a>
+            </li>
+            <li>
+                <a href="#">
+                    <i class="bi bi-question-circle"></i>
+                    <span>Yardım</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</section>

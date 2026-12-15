@@ -9,13 +9,17 @@ namespace MYAcademy_IdentityEmailProject.Controllers;
 public class InboxController : BaseMessageController
 {
     private readonly IInboxService _inboxService;
-    public InboxController(UserManager<AppUser> userManager, IInboxService inboxService) : base(userManager)
+    private readonly ICategoryService _categoryService;
+    private readonly ITagService _tagService;
+    public InboxController(UserManager<AppUser> userManager, IInboxService inboxService, ICategoryService categoryService, ITagService tagService) : base(userManager)
     {
         _inboxService = inboxService;
+        _categoryService = categoryService;
+        _tagService = tagService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Inbox(string? q, string? filter, int? categoryId)
+    public async Task<IActionResult> Inbox(string? q, string? filter, int? categoryId, Guid? selectedId)
     {
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null)
@@ -25,6 +29,9 @@ public class InboxController : BaseMessageController
 
         ViewBag.CurrentFilter = string.IsNullOrWhiteSpace(filter) ? "all" : filter;
         ViewBag.CurrentCategoryId = categoryId;
+        ViewBag.SelectedId = selectedId;
+        ViewBag.AvailableCategories = await _categoryService.GetAllCategoriesAsync();
+        ViewBag.UserTags = await _tagService.GetTagsForUserAsync(currentUser.Id);
         return View(messages);
     }
 

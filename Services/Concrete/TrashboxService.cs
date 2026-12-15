@@ -20,14 +20,14 @@ public class TrashboxService : ITrashboxService
         _userManager = userManager;
         _counterpartHelper = counterpartHelper;
     }
-    public async Task<List<TrashItemViewModel>> GetTrashAsync(string currentUserEmail, string? searchTerm = null)
+    public async Task<List<TrashItemViewModel>> GetTrashAsync(string currentUserEmail, string? searchTerm = null, int? categoryId = null)
     {
         var user = await _userManager.FindByEmailAsync(currentUserEmail);
         if (user is null) return new List<TrashItemViewModel>();
 
         var query = _context.MessageUserStates
-            .Include(s => s.Message).ThenInclude(m => m.Category)
-            .Where(s => s.AppUserId == user.Id && s.IsDeleted);
+            .Where(s => s.AppUserId == user.Id && s.IsDeleted)
+            .FilterByCategory(categoryId);
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
@@ -35,7 +35,13 @@ public class TrashboxService : ITrashboxService
             query = query.Where(s => s.Message.Subject.Contains(term) || s.Message.MessageDetail.Contains(term));
         }
 
-        var rows = await query.OrderByDescending(s => s.Message.SendDate).ToListAsync();
+        var rows = await query
+            .Include(s => s.Message)
+                .ThenInclude(m => m.MessageCategories)
+                    .ThenInclude(mc => mc.Category)
+            .OrderByDescending(s => s.Message.SendDate)
+            .ToListAsync();
+
         var counterparts = await _counterpartHelper.ResolveAsync(rows, currentUserEmail);
 
         return rows.Select(s =>
@@ -44,12 +50,18 @@ public class TrashboxService : ITrashboxService
             return new TrashItemViewModel
             {
                 MessageId = s.Message.Id,
-                Category = s.Message.Category?.CategoryName ?? string.Empty,
                 CounterpartEmail = info.CounterpartEmail,
                 CounterpartFullName = info.CounterpartFullName,
                 Subject = s.Message.Subject,
                 MessageDetail = s.Message.MessageDetail,
-                SendDate = s.Message.SendDate
+                SendDate = s.Message.SendDate,
+                Categories = s.Message.MessageCategories
+                .Select(mc => new MessageCategoryViewModel
+                {
+                    CategoryId = mc.CategoryId,
+                    CategoryName = mc.Category.CategoryName,
+                    ColorHex = mc.Category.ColorHex
+                }).ToList()
             };
         }).ToList();
     }
@@ -64,7 +76,7 @@ public class TrashboxService : ITrashboxService
 
         if (state is null) return null;
 
-        var message = await _context.Messages.Include(m => m.Category).FirstOrDefaultAsync(m => m.Id == messageId);
+        var message = await _context.Messages.FirstOrDefaultAsync(m => m.Id == messageId);
         if (message is null) return null;
 
         var isSender = message.SenderEmail == currentUserEmail;
@@ -84,7 +96,6 @@ public class TrashboxService : ITrashboxService
             Subject = message.Subject,
             MessageDetail = message.MessageDetail,
             SendDate = message.SendDate,
-            CategoryName = message.Category?.CategoryName,
             Box = "Trashbox"
         };
     }
@@ -100,7 +111,7 @@ public class TrashboxService : ITrashboxService
             .Where(s => messageIds.Contains(s.MessageId) && s.AppUserId == user.Id && s.IsDeleted)
             .ToListAsync();
 
-        foreach (var s in states) s.IsDeleted = false;
+        _context.MessageUserStates.RemoveRange(states);
 
         await _context.SaveChangesAsync();
         return states.Count;

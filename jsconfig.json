@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "checkJs": false
+  },
+  "exclude": [
+    "**/*.cshtml",
+    "**/node_modules",
+    "**/bin",
+    "**/obj"
+  ]
+}

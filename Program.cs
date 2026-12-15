@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using MYAcademy_IdentityEmailProject.Context;
 using MYAcademy_IdentityEmailProject.Entities;
-using MYAcademy_IdentityEmailProject.Services;
 using MYAcademy_IdentityEmailProject.Services.Abstract;
 using MYAcademy_IdentityEmailProject.Services.Concrete;
 using MYAcademy_IdentityEmailProject.Services.Shared;
@@ -23,7 +22,7 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.Configure<IdentityOptions>(options =>
 {
     options.Lockout.MaxFailedAccessAttempts = 5;
-    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromSeconds(5);
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     options.Lockout.AllowedForNewUsers = true;
 
     options.SignIn.RequireConfirmedEmail = true;
@@ -39,6 +38,12 @@ builder.Services.ConfigureApplicationCookie(options =>
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
         return Task.CompletedTask;
     };
+
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
 });
 
 builder.Services.AddScoped<IEmailService, EmailService>();
@@ -52,6 +57,10 @@ builder.Services.AddScoped<ITrashboxService, TrashboxService>();
 builder.Services.AddScoped<IStarredboxService, StarredboxService>();
 builder.Services.AddScoped<IDraftboxService, DraftboxService>();
 builder.Services.AddScoped<IMessageActionsService, MessageActionsService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<ITagService, TagService>();
+
 
 var app = builder.Build();
 
@@ -79,7 +88,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Login}/{action=SignIn}")
+    pattern: "{controller=Inbox}/{action=Inbox}")
     .WithStaticAssets();
 
 app.Run();

@@ -21,23 +21,23 @@ public class InboxService : IInboxService
         _userManager = userManager;
         _context = context;
     }
+
     public async Task<List<InboxMessageViewModel>> GetInboxAsync(string receiverEmail, string? searchTerm = null, int? categoryId = null)
     {
         var currentUser = await _userManager.FindByEmailAsync(receiverEmail);
         if (currentUser == null)
             return new List<InboxMessageViewModel>();
 
+        var messagesQuery = _context.Messages.FilterByCategory(categoryId);
+
         var query =
             from s in _context.MessageUserStates
-            join m in _context.Messages on s.MessageId equals m.Id
+            join m in messagesQuery on s.MessageId equals m.Id
             join u in _context.Users on m.SenderEmail equals u.Email into senderJoin
             from sender in senderJoin.DefaultIfEmpty()
             where s.AppUserId == currentUser.Id && !s.IsDeleted
             && m.Status == MessageStatus.Sent && m.ReceiverEmail == receiverEmail
             select new { Message = m, Sender = sender, State = s };
-
-        if (categoryId.HasValue)
-            query = query.Where(x => x.Message.CategoryId == categoryId.Value);
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
@@ -62,10 +62,26 @@ public class InboxService : IInboxService
                 SendDate = x.Message.SendDate,
                 IsRead = x.State.IsRead,
                 IsStarred = x.State.IsStarred,
-                CategoryName = x.Message.Category != null ? x.Message.Category.CategoryName : null
+                Categories = x.Message.MessageCategories
+                .Select(mc => new MessageCategoryViewModel
+                {
+                    CategoryId = mc.CategoryId,
+                    CategoryName = mc.Category.CategoryName,
+                    ColorHex = mc.Category.ColorHex
+                }).ToList(),
+                Tags = x.Message.MessageTags
+                .Where(mt => mt.Tag.AppUserId == currentUser.Id)
+                .Select(mt => new MessageTagViewModel
+                {
+                    TagId = mt.TagId,
+                    TagName = mt.Tag.TagName,
+                    ColorHex = mt.Tag.ColorHex
+                })
+                .ToList()
             })
             .ToListAsync();
     }
+
     public async Task<MessageDetailViewModel?> GetMessageDetailAsync(Guid messageId, string currentUserEmail)
     {
         var currentUser = await _userManager.FindByEmailAsync(currentUserEmail);
@@ -77,7 +93,6 @@ public class InboxService : IInboxService
         if (state == null) return null;
 
         var message = await _context.Messages
-            .Include(m => m.Category)
             .FirstOrDefaultAsync(m => m.Id == messageId);
 
         if (message is null || message.ReceiverEmail != currentUserEmail)
@@ -95,7 +110,6 @@ public class InboxService : IInboxService
             MessageDetail = message.MessageDetail,
             SendDate = message.SendDate,
             IsRead = state.IsRead,
-            CategoryName = message.Category?.CategoryName,
             Box = "Inbox"
         };
     }
@@ -127,11 +141,50 @@ public class InboxService : IInboxService
         state.IsRead = false;
         await _context.SaveChangesAsync();
     }
+
     public async Task<int> DeleteInboxMessagesAsync(List<Guid> messageIds, string receiverEmail)
     {
         var user = await _userManager.FindByEmailAsync(receiverEmail);
         if (user is null) return 0;
 
         return await _stateHelper.SoftDeleteForUserAsync(messageIds, user.Id);
+    }
+
+    public async Task<NavbarNotificationViewModel> GetNavbarNotificationsAsync(string receiverEmail, int take = 5)
+    {
+        var currentUser = await _userManager.FindByEmailAsync(receiverEmail);
+        if (currentUser is null)
+            return new NavbarNotificationViewModel();
+
+        var query =
+            from s in _context.MessageUserStates
+            join m in _context.Messages on s.MessageId equals m.Id
+            join u in _context.Users on m.SenderEmail equals u.Email into senderJoin
+            from sender in senderJoin.DefaultIfEmpty()
+            where s.AppUserId == currentUser.Id && !s.IsDeleted && !s.IsRead
+            && m.Status == MessageStatus.Sent && m.ReceiverEmail == receiverEmail
+            select new { Message = m, Sender = sender };
+
+        var unreadCount = await query.CountAsync();
+
+        var recent = await query
+            .OrderByDescending(x => x.Message.SendDate)
+            .Take(take)
+.Select(x => new NavbarNotificationItemViewModel
+{
+    MessageId = x.Message.Id,
+    SenderFullName = x.Sender != null
+        ? (x.Sender.Name + " " + x.Sender.Surname).Trim()
+        : x.Message.SenderEmail,
+    Subject = string.IsNullOrWhiteSpace(x.Message.Subject) ? "(Konu yok)" : x.Message.Subject,
+    SendDate = x.Message.SendDate
+})
+            .ToListAsync();
+
+        return new NavbarNotificationViewModel
+        {
+            UnreadCount = unreadCount,
+            Items = recent
+        };
     }
 }

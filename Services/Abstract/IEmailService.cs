@@ -1,4 +1,4 @@
-﻿namespace MYAcademy_IdentityEmailProject.Services;
+﻿namespace MYAcademy_IdentityEmailProject.Services.Abstract;
 
 public interface IEmailService
 {

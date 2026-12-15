@@ -2,43 +2,85 @@
     ViewData["Title"] = "Sayfa Bulunamadı";
 }
 
-<div class="error-code" aria-hidden="true">
-    <span>4</span>
-    <span class="error-code-icon"><i class="bi bi-envelope-x"></i></span>
-    <span>4</span>
-</div>
+<section class="error-card error-card--404" aria-labelledby="errorTitle">
+    <header class="error-card-top">
+        <div class="error-status-badge">
+            <span class="error-status-dot" aria-hidden="true"></span>
+            <span>HTTP 404 · SAYFA BULUNAMADI</span>
+        </div>
+        <span class="error-watermark" aria-hidden="true">404</span>
+    </header>
 
-<span class="error-label">Hata 404</span>
-<h1 class="error-title">Aradığınız sayfa bulunamadı</h1>
-<p class="error-text">
-    Bu adres taşınmış, silinmiş ya da hiç var olmamış olabilir.
-    Adresi kontrol edebilir veya aşağıdaki bağlantılarla devam edebilirsiniz.
-</p>
+    <div class="error-card-body">
+        <div class="error-heading-row">
+            <div class="error-icon-box" aria-hidden="true">
+                <i class="bi bi-envelope-x"></i>
+            </div>
+            <div>
+                <h1 class="error-title" id="errorTitle">Aradığınız ileti veya sayfa bulunamadı</h1>
+                <p class="error-subtitle">İstenen kaynak posta panelinde mevcut değil.</p>
+            </div>
+        </div>
 
-<div class="error-actions">
-    <a asp-controller="Inbox" asp-action="Inbox" class="btn-primary-app">
-        <i class="bi bi-inbox"></i>
-        Gelen Kutusuna Dön
-    </a>
-    <a asp-controller="Dashboard" asp-action="Index" class="btn-outline-app">
-        <i class="bi bi-grid"></i>
-        Dashboard'a Git
-    </a>
-</div>
+        <p class="error-text">
+            Bağlantı adresi hatalı girilmiş, ilgili ileti kalıcı olarak silinmiş ya da sayfa taşınmış olabilir.
+            Aşağıdaki bağlantıları kullanarak posta kutunuza devam edebilirsiniz.
+        </p>
 
-<button type="button" class="back-link" id="backButton">
-    <i class="bi bi-arrow-left"></i>
-    Önceki sayfaya dön
-</button>
+        <div class="error-meta">
+            <div class="error-meta-row">
+                <span class="error-meta-key">Durum</span>
+                <span class="error-meta-val">Kayıt veya sayfa rotası eşleşmedi</span>
+            </div>
+            <div class="error-meta-row">
+                <span class="error-meta-key">Önerilen İşlem</span>
+                <span class="error-meta-val">Adres çubuğunu kontrol edin veya Gelen Kutusuna dönün</span>
+            </div>
+        </div>
 
-<nav class="helpful-links" aria-labelledby="helpfulTitle">
-    <h2 class="helpful-title" id="helpfulTitle">Şunlar işinize yarayabilir</h2>
-    <ul class="helpful-list">
-        <li><a asp-controller="Draftbox" asp-action="CreateMessage"><i class="bi bi-pencil-square"></i>Yeni
-            Mesaj</a>
-        </li>
-        <li><a asp-controller="Sendbox" asp-action="Sendbox"><i class="bi bi-send"></i>Gönderilenler</a></li>
-        <li><a href="#"><i class="bi bi-person"></i>Profilim</a></li>
-        <li><a href="#"><i class="bi bi-question-circle"></i>Yardım</a></li>
-    </ul>
-</nav>
+        <div class="error-actions">
+            <button type="button" class="btn-primary-app" id="reloadButton">
+                <i class="bi bi-arrow-clockwise"></i>
+                Sayfayı Yenile
+            </button>
+            <a asp-controller="Inbox" asp-action="Inbox" class="btn-primary-app">
+                <i class="bi bi-inbox"></i>
+                Gelen Kutusuna Dön
+            </a>
+            <button type="button" class="back-link" id="backButton">
+                <i class="bi bi-arrow-left"></i>
+                Geri Dön
+            </button>
+        </div>
+    </div>
+
+    <nav class="helpful-links" aria-labelledby="helpfulTitle">
+        <h2 class="helpful-title" id="helpfulTitle">Hızlı Geçiş</h2>
+        <ul class="helpful-list">
+            <li>
+                <a asp-controller="Draftbox" asp-action="CreateMessage">
+                    <i class="bi bi-pencil-square"></i>
+                    <span>Yeni Mesaj</span>
+                </a>
+            </li>
+            <li>
+                <a asp-controller="Sendbox" asp-action="Sendbox">
+                    <i class="bi bi-send"></i>
+                    <span>Gönderilenler</span>
+                </a>
+            </li>
+            <li>
+                <a href="#">
+                    <i class="bi bi-person"></i>
+                    <span>Profilim</span>
+                </a>
+            </li>
+            <li>
+                <a href="#">
+                    <i class="bi bi-question-circle"></i>
+                    <span>Yardım</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</section>

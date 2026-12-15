@@ -10,40 +10,13 @@ namespace MYAcademy_IdentityEmailProject.Controllers;
 public class MessageActionsController : BaseMessageController
 {
     private readonly IInboxService _inboxService;
-    private readonly ISendboxService _sendboxService;
-    private readonly ITrashboxService _trashboxService;
     private readonly IMessageActionsService _messageActionsService;
-    public MessageActionsController(UserManager<AppUser> userManager, IInboxService inboxService, ISendboxService sendboxService, ITrashboxService trashboxService, IMessageActionsService messageActionsService) : base(userManager)
+    private readonly ICategoryService _categoryService;
+    public MessageActionsController(UserManager<AppUser> userManager, IInboxService inboxService, IMessageActionsService messageActionsService, ICategoryService categoryService) : base(userManager)
     {
         _inboxService = inboxService;
-        _sendboxService = sendboxService;
-        _trashboxService = trashboxService;
         _messageActionsService = messageActionsService;
-    }
-
-    [HttpGet("Message/{box:regex(^(Inbox|Sendbox|Trashbox|Starredbox)$)}/MessageDetail/{id:guid}", Name = "MessageDetailByBox")]
-    public async Task<IActionResult> MessageDetail(string box, Guid id)
-    {
-        var currentUser = await GetCurrentUserAsync();
-        if (currentUser == null)
-            return RedirectToAction("SignIn", "Login");
-
-        MessageDetailViewModel? detail;
-        if (string.Equals(box, "Inbox", StringComparison.OrdinalIgnoreCase))
-            detail = await _inboxService.GetMessageDetailAsync(id, currentUser.Email!);
-        else if (string.Equals(box, "Sendbox", StringComparison.OrdinalIgnoreCase))
-            detail = await _sendboxService.GetSentMessageDetailAsync(id, currentUser.Email!);
-        else if (string.Equals(box, "Starredbox", StringComparison.OrdinalIgnoreCase))
-            detail = await _inboxService.GetMessageDetailAsync(id, currentUser.Email!)
-                     ?? await _sendboxService.GetSentMessageDetailAsync(id, currentUser.Email!);
-        else
-            detail = await _trashboxService.GetTrashDetailAsync(id, currentUser.Email!);
-
-        if (detail is null)
-            return RedirectToAction("Page403", "ErrorPages");
-
-        ViewBag.SourceBox = box;
-        return View(detail);
+        _categoryService = categoryService;
     }
 
     [HttpPost]
@@ -52,13 +25,13 @@ public class MessageActionsController : BaseMessageController
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null) return RedirectToAction("SignIn", "Login");
 
-        var detail = await _inboxService.GetMessageDetailAsync(id, currentUser.Email!);
-        if (detail is null) return RedirectToAction("Page403", "ErrorPages");
+        var canAccess = await _messageActionsService.CanAccessMessageAsync(id, currentUser.Email!);
+        if (!canAccess) return RedirectToAction("Page403", "ErrorPages");
 
         await _inboxService.MarkAsReadAsync(id, currentUser.Email!);
         this.SetToastMessage("Mesaj okundu olarak işaretlendi.", ToastType.Info);
 
-        return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id });
+        return RedirectToAction("Inbox", "Inbox", new { selectedId = id });
     }
 
     [HttpPost]
@@ -67,40 +40,53 @@ public class MessageActionsController : BaseMessageController
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null) return RedirectToAction("SignIn", "Login");
 
-        var detail = await _inboxService.GetMessageDetailAsync(id, currentUser.Email!);
-        if (detail is null) return RedirectToAction("Page403", "ErrorPages");
+        var canAccess = await _messageActionsService.CanAccessMessageAsync(id, currentUser.Email!);
+        if (!canAccess) return RedirectToAction("Page403", "ErrorPages");
 
         await _inboxService.MarkAsUnreadAsync(id, currentUser.Email!);
         this.SetToastMessage("Mesaj okunmadı olarak işaretlendi.", ToastType.Info);
 
-        return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id });
+        return RedirectToAction("Inbox", "Inbox", new { selectedId = id });
     }
 
     [HttpPost]
     public async Task<IActionResult> Reply(ReplyMessageViewModel model)
     {
         if (!ModelState.IsValid)
-            return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id = model.OriginalMessageId });
+            return RedirectToAction("Inbox", "Inbox", new { selectedId = model.OriginalMessageId });
 
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null)
             return RedirectToAction("SignIn", "Login");
 
-        var detail = await _inboxService.GetMessageDetailAsync(model.OriginalMessageId, currentUser.Email!);
-        if (detail is null)
+        var canAccess = await _messageActionsService.CanAccessMessageAsync(model.OriginalMessageId, currentUser.Email!);
+        if (!canAccess)
             return RedirectToAction("Page403", "ErrorPages");
 
-        await _messageActionsService.ReplyAsync(model.OriginalMessageId, currentUser.Email!, model.Body);
-        this.SetToastMessage("Yanıtınız gönderildi.", ToastType.Success);
+        var newMessageId = await _messageActionsService.ReplyAsync(model.OriginalMessageId, currentUser.Email!, model.Body);
+        if (newMessageId is null)
+        {
+            this.SetToastMessage("Yanıt gönderilemedi.", ToastType.Error);
+            return RedirectToAction("Inbox", "Inbox", new { selectedId = model.OriginalMessageId });
+        }
 
-        return RedirectToRoute("MessageDetailByBox", new { box = "Inbox", id = model.OriginalMessageId });
+        await _categoryService.ReplaceCategoriesForMessageAsync(newMessageId.Value, model.SelectedCategoryIds);
+
+        this.SetToastMessage("Yanıtınız gönderildi.", ToastType.Success);
+        return RedirectToAction("Inbox", "Inbox", new { selectedId = model.OriginalMessageId });
     }
 
     [HttpPost]
     public async Task<IActionResult> Forward(ForwardMessageViewModel model)
     {
+        IActionResult RedirectToBox() => model.Box switch
+        {
+            "Sendbox" => RedirectToAction("Sendbox", "Sendbox", new { selectedId = model.OriginalMessageId }),
+            "Starredbox" => RedirectToAction("Starredbox", "Starredbox", new { selectedId = model.OriginalMessageId }),
+            "Inbox" => RedirectToAction("Inbox", "Inbox", new { selectedId = model.OriginalMessageId })
+        };
         if (!ModelState.IsValid)
-            return RedirectToRoute("MessageDetailByBox", new { box = model.Box, id = model.OriginalMessageId });
+            return RedirectToBox();
 
         var currentUser = await GetCurrentUserAsync();
         if (currentUser is null)
@@ -113,20 +99,27 @@ public class MessageActionsController : BaseMessageController
         if (string.Equals(model.To, currentUser.Email, StringComparison.OrdinalIgnoreCase))
         {
             this.SetToastMessage("Kendinize mesaj iletemezsiniz.", ToastType.Error);
-            return RedirectToRoute("MessageDetailByBox", new { box = model.Box, id = model.OriginalMessageId });
+            return RedirectToBox();
         }
 
         var originalSenderEmail = await _messageActionsService.GetOriginalSenderEmailAsync(model.OriginalMessageId);
         if (string.Equals(model.To, originalSenderEmail, StringComparison.OrdinalIgnoreCase))
         {
             this.SetToastMessage("Bu mesajı zaten gönderen kişiye iletemezsiniz.", ToastType.Error);
-            return RedirectToRoute("MessageDetailByBox", new { box = model.Box, id = model.OriginalMessageId });
+            return RedirectToBox();
         }
 
-        await _messageActionsService.ForwardAsync(model.OriginalMessageId, currentUser.Email!, model.To, model.Note);
-        this.SetToastMessage($"{model.To} adresine iletildi.", ToastType.Success);
+        var newMessageId = await _messageActionsService.ForwardAsync(model.OriginalMessageId, currentUser.Email!, model.To, model.Note);
+        if (newMessageId is null)
+        {
+            this.SetToastMessage("Mesaj iletilemedi.", ToastType.Error);
+            return RedirectToBox();
+        }
 
-        return RedirectToRoute("MessageDetailByBox", new { box = model.Box, id = model.OriginalMessageId });
+        await _categoryService.ReplaceCategoriesForMessageAsync(newMessageId.Value, model.SelectedCategoryIds);
+
+        this.SetToastMessage($"{model.To} adresine iletildi.", ToastType.Success);
+        return RedirectToBox();
     }
 
     [HttpPost]

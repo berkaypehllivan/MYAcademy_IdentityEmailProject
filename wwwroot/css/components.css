@@ -1,0 +1,422 @@
+/* =========================================================
+   ORTAK BUTONLAR, MODAL, TOOLTIP & AUTOCOMPLETE
+   ========================================================= */
+.modal-content {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(38, 50, 56, 0.12);
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.btn-app,
+.btn-app-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn-app-light {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.btn-app-light i {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.btn-app-light:hover {
+  background: var(--surface-soft);
+  border-color: #cbd5e1;
+  color: var(--text);
+}
+
+.btn-app-light:hover i {
+  color: var(--text);
+}
+
+.btn-app-danger {
+  border: 0;
+  background: #dc2626;
+  color: #fff;
+}
+
+.btn-app-danger:hover {
+  background: #b91c1c;
+  color: #fff;
+}
+
+/* Aksiyon butonlarının daralmasını ve metinlerinin alt satıra kırılmasını önler */
+.btn-toolbar-action,
+.split-detail-toolbar .split-pill-btn,
+.message-quick-footer .btn-toolbar-action,
+.compose-actions .btn-compose,
+.compose-actions .btn-app-light,
+.reply-composer-actions .btn-compose,
+.reply-composer-actions .btn-app-light,
+.reply-forward-actions .btn-compose,
+.reply-forward-actions .btn-app-light,
+.reply-forward-actions button,
+.reply-forward-actions a {
+  width: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.reply-composer-actions,
+.reply-forward-actions,
+.compose-actions,
+.message-quick-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+.tooltip {
+  --bs-tooltip-bg: var(--text);
+  --bs-tooltip-font-size: 12px;
+}
+
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+
+/* Alıcı Otomatik Tamamlama (Autocomplete) */
+.recipient-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.recipient-input-wrap input {
+  width: 100%;
+}
+
+.recipient-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1060;
+  width: max-content;
+  min-width: 280px;
+  max-width: 360px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  margin-top: 4px;
+}
+
+.recipient-suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.recipient-suggestion-item:hover,
+.recipient-suggestion-item.is-active {
+  background: var(--primary-soft);
+}
+
+.recipient-suggestion-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.recipient-suggestion-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.recipient-suggestion-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.recipient-suggestion-email {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* === Kategori Yönetimi Sayfası === */
+
+.category-management-page {
+    padding: 24px 28px;
+    max-width: 720px;
+}
+
+.category-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+    .category-page-header h1 {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text, #1F2937);
+        margin: 0;
+    }
+
+.category-list-card {
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--border, #E2E8E8);
+    border-radius: 10px;
+    padding: 8px;
+}
+
+.category-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .category-table th {
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted, #64748B);
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border, #E2E8E8);
+    }
+
+    .category-table td {
+        padding: 10px 12px;
+        font-size: 14px;
+        color: var(--text, #1F2937);
+        border-bottom: 1px solid var(--border, #E2E8E8);
+        vertical-align: middle;
+    }
+
+    .category-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .category-table tr:hover td {
+        background: var(--background, #F8FAFA);
+    }
+
+.category-color-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.category-filter-dropdown {
+    margin: 6px 0 10px;
+}
+
+.category-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border, #E2E8E8);
+    background: var(--surface, #FFFFFF);
+    color: var(--text, #1F2937);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+    .category-filter-toggle::after {
+        display: none; /* Bootstrap'ın varsayılan ok üçgenini kaldırıyoruz, kendi ikonumuzu kullanıyoruz */
+    }
+
+    .category-filter-toggle:hover,
+    .category-filter-toggle:focus {
+        border-color: var(--primary, #0D9488);
+        outline: none;
+        box-shadow: none;
+    }
+
+    .category-filter-toggle i {
+        font-size: 11px;
+        color: var(--muted, #64748B);
+    }
+
+.category-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--chip-color, #64748B);
+    flex-shrink: 0;
+}
+
+.category-filter-menu {
+    max-height: 280px;
+    overflow-y: auto;
+    min-width: 200px;
+    border: 1px solid var(--border, #E2E8E8);
+    border-radius: 10px;
+    padding: 6px;
+
+    left: 0 !important;
+    right: auto !important;
+}
+
+.category-filter-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: var(--text, #1F2937);
+}
+
+    .category-filter-item:hover {
+        background-color: var(--background, #F8FAFA);
+    }
+
+    .category-filter-item.active {
+        background-color: color-mix(in srgb, var(--chip-color, #64748B) 15%, white);
+        font-weight: 600;
+    }
+
+/* === Buton varyantı (btn-app-light / btn-app-danger zaten var; primary eksikse diye ekleniyor) === */
+
+.btn-app-primary {
+    background: var(--primary, #0D9488);
+    border: 1px solid var(--primary, #0D9488);
+    color: #FFFFFF;
+}
+
+    .btn-app-primary:hover {
+        background: var(--primary-strong, #0F766E);
+        border-color: var(--primary-strong, #0F766E);
+    }
+
+=== Mesaj Oluşturma - Kategori Seçimi === */
+
+.compose-categories {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.composer-category-section {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.composer-category-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted, #64748B);
+}
+
+.compose-category-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.compose-category-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 16px;
+    border: 1px solid var(--border, #E2E8E8);
+    background: var(--surface, #FFFFFF);
+    color: var(--muted, #64748B);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+    .compose-category-chip:hover {
+        border-color: var(--chip-color, var(--primary, #0D9488));
+    }
+
+    .compose-category-chip .split-label-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--chip-color, #64748B);
+        flex-shrink: 0;
+    }
+
+    /* Checkbox gizli ama erişilebilir kalıyor (ekran okuyucular için display:none değil, hidden attribute + bu kural) */
+    .compose-category-chip input[type="checkbox"] {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    /* İşaretli durum — hem :has() ile hem server-render edilen .is-checked class'ıyla, eski tarayıcı desteği için ikisi birden */
+    .compose-category-chip:has(input:checked),
+    .compose-category-chip.is-checked {
+        background-color: color-mix(in srgb, var(--chip-color, #64748B) 15%, white);
+        border-color: var(--chip-color, #64748B);
+        color: var(--chip-color, #64748B);
+    }
+.detail-tag-dropdown {
+    display: inline-block;
+}
+
+.tag-picker-menu {
+    min-width: 220px;
+    max-height: 260px;
+    overflow-y: auto;
+    z-index: 1055;
+}
+
+.tag-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+    .tag-picker-item input[type="checkbox"] {
+        margin: 0;
+    }

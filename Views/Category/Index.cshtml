@@ -1,0 +1,105 @@
+﻿@using MYAcademy_IdentityEmailProject.Entities
+@model List<Category>
+
+@{
+    ViewData["Title"] = "Kategori Yönetimi";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+}
+
+<main class="category-management-page">
+    <div class="category-page-header">
+        <h1>Kategori Yönetimi</h1>
+        <button type="button" class="btn-app btn-app-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
+            <i class="bi bi-plus-lg"></i> Yeni Kategori
+        </button>
+    </div>
+
+    <div class="category-list-card">
+        @if (!Model.Any())
+        {
+            <p class="text-muted">Henüz kategori tanımlanmamış.</p>
+        }
+        else
+        {
+            <table class="category-table">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Kategori Adı</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in Model)
+                    {
+                        <tr>
+                            <td><span class="category-color-dot" style="background-color:@(category.ColorHex ?? "#64748B")"></span></td>
+                            <td>@category.CategoryName</td>
+                            <td class="text-end">
+                                <button type="button" class="icon-btn" data-bs-toggle="modal" data-bs-target="#editCategoryModal-@category.CategoryId" aria-label="Düzenle">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form asp-action="DeleteCategory" method="post" class="d-inline"
+                                      data-confirm="Bu kategori kalıcı olarak silinecek. Bu kategoriye atanmış mesajlar varsa silme işlemi engellenecektir."
+                                      data-confirm-title="Kategoriyi sil"
+                                      data-confirm-label="Evet, Sil">
+                                    <input type="hidden" name="categoryId" value="@category.CategoryId" />
+                                    <button type="submit" class="icon-btn text-danger" aria-label="Sil">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="editCategoryModal-@category.CategoryId" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                <div class="modal-content">
+                                    <form asp-action="UpdateCategory" method="post">
+                                        <div class="modal-header">
+                                            <h6 class="modal-title">Kategoriyi Düzenle</h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="categoryId" value="@category.CategoryId" />
+                                            <label class="form-label small text-muted">Kategori Adı</label>
+                                            <input type="text" name="categoryName" class="form-control form-control-sm" value="@category.CategoryName" required maxlength="30" />
+                                            <label class="form-label small text-muted mt-2">Renk</label>
+                                            <input type="color" name="colorHex" class="form-control form-control-color" value="@(category.ColorHex ?? "#64748B")" />
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn-app btn-app-light" data-bs-dismiss="modal">Vazgeç</button>
+                                            <button type="submit" class="btn-app btn-app-primary">Kaydet</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</main>
+
+<div class="modal fade" id="createCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <form asp-action="CreateCategory" method="post">
+                <div class="modal-header">
+                    <h6 class="modal-title">Yeni Kategori Oluştur</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small text-muted">Kategori Adı</label>
+                    <input type="text" name="categoryName" class="form-control form-control-sm" placeholder="Örn: Acil, Kritik" required maxlength="30" />
+                    <label class="form-label small text-muted mt-2">Renk</label>
+                    <input type="color" name="colorHex" class="form-control form-control-color" value="#64748B" />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-app btn-app-light" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="submit" class="btn-app btn-app-primary">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
