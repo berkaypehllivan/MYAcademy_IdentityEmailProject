@@ -5,49 +5,35 @@
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     var currentCategory = Context.Request.Query["categoryId"].ToString();
 
-    string ActiveIf(string controller, string action) =>
-        currentController == controller && currentAction == action && string.IsNullOrEmpty(currentCategory) ? "active" : "";
+    bool IsActive(string controller, string action) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase) &&
+        string.IsNullOrEmpty(currentCategory);
+
+    string ActiveClass(string controller, string action) => IsActive(controller, action) ? "active" : "";
+    string? AriaCurrent(string controller, string action) => IsActive(controller, action) ? "page" : null;
 }
 
 <aside class="app-sidebar" id="appSidebar">
     <div class="sidebar-brand">
-        <svg width="32" height="32" viewBox="0 0 32 32" class="flex-shrink-0" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="8" style="fill: var(--primary);" />
-            <rect x="7.5" y="10" width="17" height="12.5" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.8" />
-            <path d="M8.5 11.5 L16 17 L23.5 11.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"
-                  stroke-linejoin="round" />
-            <circle cx="24.5" cy="9.5" r="3.5" style="fill: var(--primary-soft); stroke: var(--primary-strong);"
-                    stroke-width="1.5" />
+            <path d="M8.5 10.5 L13.2 10.5 L16 17.8 L18.8 10.5 L23.5 10.5 L17.8 22.5 L14.2 22.5 Z" fill="#FFFFFF" />
+            <path d="M18.8 10.5 L23.5 10.5 L21.15 15.4 Z" style="fill: var(--primary-soft);" />
         </svg>
         <div class="sidebar-brand-name sidebar-text">
-            Postane
-            <span class="sidebar-brand-tagline">Kurumsal E-posta</span>
+            VeloMail
+            <span class="sidebar-brand-tagline">Kurumsal E-posta Paneli</span>
         </div>
-    </div>
-
-    <div class="sidebar-compose">
-        <a asp-controller="Draftbox" asp-action="CreateMessage" class="btn-compose"
-           data-sidebar-tooltip="Yeni Mesaj Gönder">
-            <i class="bi bi-pencil-square"></i>
-            <span class="sidebar-text">Yeni Mesaj Gönder</span>
-        </a>
     </div>
 
     <nav class="sidebar-nav" aria-label="Ana gezinme">
         <div class="sidebar-heading"><span class="sidebar-text">Ana Menü</span></div>
         <ul class="sidebar-menu">
             <li>
-                <a asp-controller="Dashboard" asp-action="Index"
-                   class="sidebar-link @ActiveIf("Dashboard", "Index")"
-                   data-sidebar-tooltip="Dashboard">
-                    <i class="bi bi-grid"></i>
-                    <span class="sidebar-text">Dashboard</span>
-                </a>
-            </li>
-            <li>
                 <a asp-controller="Inbox" asp-action="Inbox"
-                   class="sidebar-link @ActiveIf("Inbox", "Inbox")"
-                   aria-current="@(ActiveIf("Inbox", "Inbox") == "active" ? "page" : null)"
+                   class="sidebar-link @ActiveClass("Inbox", "Inbox")"
+                   aria-current="@AriaCurrent("Inbox", "Inbox")"
                    data-sidebar-tooltip="Gelen Kutusu">
                     <i class="bi bi-inbox"></i>
                     <span class="sidebar-text">Gelen Kutusu</span>
@@ -59,7 +45,8 @@
             </li>
             <li>
                 <a asp-controller="Sendbox" asp-action="Sendbox"
-                   class="sidebar-link @ActiveIf("Sendbox", "Sendbox")"
+                   class="sidebar-link @ActiveClass("Sendbox", "Sendbox")"
+                   aria-current="@AriaCurrent("Sendbox", "Sendbox")"
                    data-sidebar-tooltip="Gönderilenler">
                     <i class="bi bi-send"></i>
                     <span class="sidebar-text">Gönderilenler</span>
@@ -71,7 +58,8 @@
             </li>
             <li>
                 <a asp-controller="Draftbox" asp-action="Draftbox"
-                   class="sidebar-link @ActiveIf("Draftbox", "Draftbox")"
+                   class="sidebar-link @ActiveClass("Draftbox", "Draftbox")"
+                   aria-current="@AriaCurrent("Draftbox", "Draftbox")"
                    data-sidebar-tooltip="Taslaklar">
                     <i class="bi bi-file-earmark-text"></i>
                     <span class="sidebar-text">Taslaklar</span>
@@ -83,7 +71,8 @@
             </li>
             <li>
                 <a asp-controller="Starredbox" asp-action="Starredbox"
-                   class="sidebar-link @ActiveIf("Starredbox", "Starredbox")"
+                   class="sidebar-link @ActiveClass("Starredbox", "Starredbox")"
+                   aria-current="@AriaCurrent("Starredbox", "Starredbox")"
                    data-sidebar-tooltip="Yıldızlı Mesajlar">
                     <i class="bi bi-star"></i>
                     <span class="sidebar-text">Yıldızlı Mesajlar</span>
@@ -95,7 +84,8 @@
             </li>
             <li>
                 <a asp-controller="Trashbox" asp-action="Trashbox"
-                   class="sidebar-link @ActiveIf("Trashbox", "Trashbox")"
+                   class="sidebar-link @ActiveClass("Trashbox", "Trashbox")"
+                   aria-current="@AriaCurrent("Trashbox", "Trashbox")"
                    data-sidebar-tooltip="Çöp Kutusu">
                     <i class="bi bi-trash3"></i>
                     <span class="sidebar-text">Çöp Kutusu</span>
@@ -111,7 +101,8 @@
         <ul class="sidebar-menu">
             <li>
                 <a asp-controller="Profile" asp-action="Index"
-                   class="sidebar-link @ActiveIf("Profile", "Index")"
+                   class="sidebar-link @ActiveClass("Profile", "Index")"
+                   aria-current="@AriaCurrent("Profile", "Index")"
                    data-sidebar-tooltip="Profilim">
                     <i class="bi bi-person"></i>
                     <span class="sidebar-text">Profilim</span>
@@ -121,33 +112,38 @@
             {
                 <li>
                     <a asp-controller="Category" asp-action="Index"
-                       class="sidebar-link @ActiveIf("Category", "Index")"
+                       class="sidebar-link @ActiveClass("Category", "Index")"
+                       aria-current="@AriaCurrent("Category", "Index")"
                        data-sidebar-tooltip="Kategori Yönetimi">
                         <i class="bi bi-tags"></i>
                         <span class="sidebar-text">Kategori Yönetimi</span>
                     </a>
                 </li>
             }
-           </ul>
+        </ul>
 
-        <div class="sidebar-heading sidebar-heading-labels d-flex align-items-center justify-content-between pe-2">
+        <div class="sidebar-heading sidebar-heading-labels d-flex align-items-center justify-content-between pe-1">
             <span class="sidebar-text">Etiketler</span>
             <button type="button" class="btn btn-sm p-0 border-0 sidebar-add-label-btn"
                     data-bs-toggle="modal" data-bs-target="#addTagModal"
-                    data-sidebar-tooltip="Yeni Etiket Ekle" aria-label="Yeni Etiket Ekle">
+                    data-bs-title="Yeni Etiket Ekle" data-bs-placement="right"
+                    aria-label="Yeni Etiket Ekle">
                 <i class="bi bi-plus-lg"></i>
             </button>
         </div>
         <ul class="sidebar-menu">
             @foreach (var tag in Model.Tags)
             {
-                var isTagActive = currentController == "Tag" && currentAction == "Tagged"
-                    && Context.Request.Query["tagId"].ToString() == tag.TagId.ToString();
+                var isTagActive = string.Equals(currentController, "Tag", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(currentAction, "Tagged", StringComparison.OrdinalIgnoreCase) &&
+                    Context.Request.Query["tagId"].ToString() == tag.TagId.ToString();
+
                 <li>
                     <a asp-controller="Tag" asp-action="Tagged" asp-route-tagId="@tag.TagId"
                        class="sidebar-link @(isTagActive ? "active" : "")"
+                       aria-current="@(isTagActive ? "page" : null)"
                        data-sidebar-tooltip="@tag.TagName">
-                        <i class="bi bi-tag-fill" style="color:@(tag.ColorHex ?? "#64748B")"></i>
+                        <i class="bi bi-tag-fill sidebar-tag-icon" style="color:@(tag.ColorHex ?? "#14B8A6")"></i>
                         <span class="sidebar-text">@tag.TagName</span>
                         @if (tag.MessageCount > 0)
                         {
@@ -174,7 +170,7 @@
                     <label class="form-label small text-muted">Etiket Adı</label>
                     <input type="text" name="tagName" class="form-control form-control-sm" placeholder="Örn: Takip Et, Önemli Proje" required maxlength="30" />
                     <label class="form-label small text-muted mt-2">Renk</label>
-                    <input type="color" name="colorHex" class="form-control form-control-color" value="#64748B" />
+                    <input type="color" name="colorHex" class="form-control form-control-color" value="#14B8A6" />
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn-app btn-app-light" data-bs-dismiss="modal">Vazgeç</button>

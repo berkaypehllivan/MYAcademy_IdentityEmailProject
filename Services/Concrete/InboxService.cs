@@ -141,11 +141,50 @@ public class InboxService : IInboxService
         state.IsRead = false;
         await _context.SaveChangesAsync();
     }
+
     public async Task<int> DeleteInboxMessagesAsync(List<Guid> messageIds, string receiverEmail)
     {
         var user = await _userManager.FindByEmailAsync(receiverEmail);
         if (user is null) return 0;
 
         return await _stateHelper.SoftDeleteForUserAsync(messageIds, user.Id);
+    }
+
+    public async Task<NavbarNotificationViewModel> GetNavbarNotificationsAsync(string receiverEmail, int take = 5)
+    {
+        var currentUser = await _userManager.FindByEmailAsync(receiverEmail);
+        if (currentUser is null)
+            return new NavbarNotificationViewModel();
+
+        var query =
+            from s in _context.MessageUserStates
+            join m in _context.Messages on s.MessageId equals m.Id
+            join u in _context.Users on m.SenderEmail equals u.Email into senderJoin
+            from sender in senderJoin.DefaultIfEmpty()
+            where s.AppUserId == currentUser.Id && !s.IsDeleted && !s.IsRead
+            && m.Status == MessageStatus.Sent && m.ReceiverEmail == receiverEmail
+            select new { Message = m, Sender = sender };
+
+        var unreadCount = await query.CountAsync();
+
+        var recent = await query
+            .OrderByDescending(x => x.Message.SendDate)
+            .Take(take)
+.Select(x => new NavbarNotificationItemViewModel
+{
+    MessageId = x.Message.Id,
+    SenderFullName = x.Sender != null
+        ? (x.Sender.Name + " " + x.Sender.Surname).Trim()
+        : x.Message.SenderEmail,
+    Subject = string.IsNullOrWhiteSpace(x.Message.Subject) ? "(Konu yok)" : x.Message.Subject,
+    SendDate = x.Message.SendDate
+})
+            .ToListAsync();
+
+        return new NavbarNotificationViewModel
+        {
+            UnreadCount = unreadCount,
+            Items = recent
+        };
     }
 }
