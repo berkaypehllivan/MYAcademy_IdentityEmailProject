@@ -9,4 +9,6 @@ public interface IInboxService
     Task<int> DeleteInboxMessagesAsync(List<Guid> messageIds, string receiverEmail);
     Task MarkAsReadAsync(Guid messageId, string currentUserEmail);
     Task MarkAsUnreadAsync(Guid messageId, string currentUserEmail);
+
+    Task<NavbarNotificationViewModel> GetNavbarNotificationsAsync(string receiverEmail, int take = 5);
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MYAcademy_IdentityEmailProject.Entities;
 using MYAcademy_IdentityEmailProject.Extensions;
+using MYAcademy_IdentityEmailProject.Helpers;
 using MYAcademy_IdentityEmailProject.Services.Abstract;
 using MYAcademy_IdentityEmailProject.ViewModels;
 using System.Security.Cryptography;
@@ -60,11 +61,13 @@ public class RegisterController : Controller
             return View(userRegisterViewModel);
         }
 
+        var emailBody = EmailTemplates.VerificationCode($"{appUser.Name} {appUser.Surname}", validationCode);
+
         await _emailService.SendEmailAsync(
             appUser.Email,
             $"{appUser.Name} {appUser.Surname}",
             "Doğrulama Kodu",
-            $"Doğrulama kodunuz: {validationCode}");
+            emailBody);
 
         return RedirectToAction("VerifyCode", "Register", new { email = appUser.Email });
     }

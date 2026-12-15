@@ -25,7 +25,10 @@ public class EmailService : IEmailService
         mimeMessage.To.Add(new MailboxAddress(toName, toEmail));
         mimeMessage.Subject = subject;
 
-        var bodyBuilder = new BodyBuilder { TextBody = body };
+        var bodyBuilder = new BodyBuilder
+        {
+            HtmlBody = body
+        };
         mimeMessage.Body = bodyBuilder.ToMessageBody();
 
         using var smtpClient = new SmtpClient();

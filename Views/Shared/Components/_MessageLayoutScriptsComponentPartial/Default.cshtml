@@ -3,25 +3,27 @@
 <script>
     (function () {
         /* =========================================================
-           1. ORTAK BİLEŞENLER (Tüm Sayfalar)
-           ========================================================= */
+    1. ORTAK BİLEŞENLER (Tüm Sayfalar)
+    ========================================================= */
 
         // Standart Bootstrap tooltip'lerini başlat
         document.querySelectorAll('[data-bs-title]').forEach(el => {
-            new bootstrap.Tooltip(el, { trigger: 'hover' });
+            const tip = new bootstrap.Tooltip(el, { trigger: 'hover', container: 'body' });
+            el.addEventListener('click', () => tip.hide());
         });
 
         // Sidebar mini-rail tooltip'lerini başlat
         const sidebarTooltips = Array.from(document.querySelectorAll('[data-sidebar-tooltip]')).map(el => {
-            return new bootstrap.Tooltip(el, {
+            const tip = new bootstrap.Tooltip(el, {
                 title: () => el.getAttribute('data-sidebar-tooltip'),
                 placement: 'right',
                 trigger: 'hover',
                 container: 'body'
             });
+            el.addEventListener('click', () => tip.hide());
+            return tip;
         });
 
-        // Sidebar aç / kapat ve durumu hafızada tut
         const sidebarToggleBtn = document.getElementById('sidebarToggle');
         const sidebarBackdrop = document.getElementById('sidebarBackdrop');
         const SIDEBAR_STORAGE_KEY = 'sidebarCollapsed';
@@ -43,8 +45,21 @@
             });
         }
 
+        function closeMobileSidebar() {
+            if (document.body.classList.contains('sidebar-open')) {
+                document.body.classList.remove('sidebar-open');
+                syncSidebarToggleState();
+            }
+        }
+
         function syncSidebarToggleState() {
             const isMobile = window.innerWidth < 992;
+
+            // Masaüstü genişliğine geçildiyse mobil çekmece durumunu temizle
+            if (!isMobile && document.body.classList.contains('sidebar-open')) {
+                document.body.classList.remove('sidebar-open');
+            }
+
             const isOpen = isMobile
                 ? document.body.classList.contains('sidebar-open')
                 : !rootEl.classList.contains('sidebar-collapsed');
@@ -72,15 +87,23 @@
             syncSidebarToggleState();
         });
 
-        sidebarBackdrop?.addEventListener('click', function () {
-            document.body.classList.remove('sidebar-open');
-            syncSidebarToggleState();
+        sidebarBackdrop?.addEventListener('click', closeMobileSidebar);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeMobileSidebar();
+            }
         });
 
         window.addEventListener('resize', syncSidebarToggleState);
         syncSidebarToggleState();
 
-
+        // İlk çizim tamamlandıktan sonra animasyonları yeniden etkinleştir
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                rootEl.classList.remove('no-transitions');
+            });
+        });
 const mailList = document.getElementById('mailList');
 if (!mailList) return;
 
